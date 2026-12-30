@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forge</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'self';object-src 'none';base-uri 'none';form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Forge">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0a0b">
+<link rel="stylesheet" href="style.css">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" type="image/png" href="icone-180.png">
+</head>
+<body>
+<style>#intro{position:fixed;inset:0;z-index:99;background:#0a0a0b;display:grid;place-items:center;animation:introfin 0s 3.5s forwards}#intro svg{width:132px;height:132px;overflow:visible}#intro path{animation:barre .42s cubic-bezier(.2,.9,.25,1) both}#intro .b2{animation-delay:.08s}#intro .f{animation:effe .5s .26s cubic-bezier(.2,.9,.25,1) both}@keyframes barre{from{transform:translateY(330px);opacity:0}}@keyframes effe{from{transform:translateX(260px);opacity:0}}@keyframes introfin{to{visibility:hidden}}@media(prefers-reduced-motion:reduce){#intro{display:none}}</style>
+<div id="intro" aria-hidden="true"><svg viewBox="60 100 392 312"><g transform="translate(-20 0) skewX(-14)"><path class="b1" d="M180 118H218V394H180Z" fill="#ff8a50"/><path class="b2" d="M244 118H282V394H244Z" fill="#ff8a50"/><path class="f" d="M310 118H500V180H380V232H484V290H380V394H310Z" fill="#f4f3f1"/></g></svg></div>
+<header><button id="brand" aria-label="FORGE, accueil" onclick="go('home')"><strong><i></i>FORGE</strong></button><button id="settings" aria-label="Réglages" onclick="go('settings')"></button></header>
+<div id="err"></div><main></main><nav></nav><div id="plus" role="status"></div>
+<script src="niveaux.js"></script>
+<script src="programmes.js"></script>
+<script src="suivi.js"></script>
+<script src="demo.js"></script>
+<script src="progres.js"></script>
+<script src="local.js"></script>
+<script src="app.js"></script>
+<script src="gestes.js"></script>
+<script src="anime.js"></script>
+<script src="maj.js"></script>
+</body>
+</html>
