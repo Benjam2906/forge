@@ -198,13 +198,13 @@ function exercise(p,live){
  let e=p.ex[focusEx],back=live?'lift':'preview',j=e.sets?.findIndex(s=>!s.ok),all=live&&p.ex.every(x=>x.sets.every(s=>s.ok))
  let CAR='<div class="strip">'+p.ex.map((x,i)=>btn(shot(x)+'<span class=sr>'+esc(x.n)+'</span>','focusEx='+i+';draw();scrollTo(0,0)',(i===focusEx?'chosen':'')+(live&&x.sets.every(s=>s.ok)?' plein':''))).join('')+'</div>'
  let head='<div class=row>'+btn(icon('ret')+'Tous les exercices',"go('"+back+"')",'ghost')+(live?'<button id="elapsed" aria-label="Réinitialiser le chrono" onclick="resetTime()"></button>':'<small>Exercice '+(focusEx+1)+' sur '+p.ex.length+'</small>')+'</div>'+CAR+'<h1>'+esc(e.n)+'</h1>'+guide(p,e,1)
- if(!live)return head+guide(p,e)+oldMemo(e)+(db.a?'':dock('Démarrer ici','start('+selected+');openEx('+focusEx+')'))
+ if(!live)return head+oldMemo(e)+guide(p,e)+(db.a?'':dock('Démarrer ici','start('+selected+');openEx('+focusEx+')'))
  let vu=null,xv=null;for(const x of db.log)if(vu=x.ex.find(z=>z.n===e.n&&z.sets.some(s=>s.ok))){xv=x;break}
  let prev=vu?.sets.filter(s=>s.ok)||[],prevu=vu&&!sansRir(e)?rirPrevu(xv,vu):'',note=prevu&&prev.slice(0,e.sets.length).some(q=>!rirOK(q.i))
- return head+'<div class="card log'+(sansRir(e)?'':' avecRir')+'" style="--c:'+PIL.muscu.c+'"><div class="grid muted"><span>N°</span><span>Avant</span><span>kg</span><span>Reps</span>'+(sansRir(e)?'':'<span>RIR</span>')+'<span>OK</span></div>'+e.sets.map((s,k)=>{
+ return head+oldMemo(e)+'<div class="card log'+(sansRir(e)?'':' avecRir')+'" style="--c:'+PIL.muscu.c+'"><div class="grid muted"><span>N°</span><span>Avant</span><span>kg</span><span>Reps</span>'+(sansRir(e)?'':'<span>RIR</span>')+'<span>OK</span></div>'+e.sets.map((s,k)=>{
  let q=prev[k],id=focusEx+','+k
  return '<div class="grid '+(k===j?'current':'')+'"><b>'+(k+1)+'</b><small>'+(q?nf(q.k,2)+' × '+q.r+(sansRir(e)?'':rirOK(q.i)?'<br>RIR '+(q.i===4?'4+':q.i):prevu?'<br>(RIR '+esc(prevu)+')':''):'—')+'</small>'+['k','r'].map(key=>'<input aria-label="'+(key=='k'?'Charge en kg':'Répétitions')+' série '+(k+1)+'" inputmode="'+(key=='k'?'decimal':'numeric')+'" value="'+esc(String(s[key]??'').replace('.',','))+'" '+(s.ok?'readonly':'')+' onfocus="this.select()" oninput="db.a.ex['+focusEx+'].sets['+k+'].'+key+'=this.value;save()">').join('')+(sansRir(e)?'':choixRir(p,e,s,'noterRir('+id+',this.value)','RIR série '+(k+1)))+btn(icon('check')+'<span class=sr>Valider</span>','toggle('+id+')',s.ok?'on':'')+'</div>'
- }).join('')+(note?'<p class="muted">Entre parenthèses : le RIR prévu, tu ne l’avais pas noté.</p>':'')+'<div class=row>'+btn('Ajouter une série','addSet('+focusEx+')','ghost')+(!e.sets.at(-1).ok&&e.sets.length>1?btn('Retirer une série','db.a.ex['+focusEx+'].sets.pop();save();draw()','ghost'):'')+'</div></div><div id=timer class=row></div>'+oldMemo(e)+guide(p,e)+noteField(e,'memo','Mon commentaire','Réglage, sensations, repère pour la prochaine fois…','db.a.ex[focusEx].memo=this.value')+dock(j>=0?'Valider la série '+(j+1):all?'Bilan de séance':'Exercice suivant',j>=0?'toggle('+focusEx+','+j+')':'resumeEx()')
+ }).join('')+(note?'<p class="muted">Entre parenthèses : le RIR prévu, tu ne l’avais pas noté.</p>':'')+'<div class=row>'+btn('Ajouter une série','addSet('+focusEx+')','ghost')+(!e.sets.at(-1).ok&&e.sets.length>1?btn('Retirer une série','db.a.ex['+focusEx+'].sets.pop();save();draw()','ghost'):'')+'</div></div><div id=timer class=row></div>'+guide(p,e)+noteField(e,'memo','Mon commentaire','Réglage, sensations, repère pour la prochaine fois…','db.a.ex[focusEx].memo=this.value')+dock(j>=0?'Valider la série '+(j+1):all?'Bilan de séance':'Exercice suivant',j>=0?'toggle('+focusEx+','+j+')':'resumeEx()')
 }
 function clipStore(n,file){return new Promise((ok,fail)=>{
  let r=indexedDB.open('forge-clips',1)
@@ -324,12 +324,13 @@ const hasMemo=x=>plain(x.notes)||x.ex.some(e=>plain(e.memo))
 function noteField(obj,field,label,hint,action){
  return '<label class="noteField">'+label+'<textarea rows="2" placeholder="'+esc(hint)+'" oninput="'+action+';save()">'+esc(obj[field]??'')+'</textarea></label>'
 }
+// commentaires des fois d'avant sur cet exercice : le dernier en une ligne, les autres en touchant
 function oldMemo(e){
- for(let x of db.log){
- let old=x.ex.find(y=>norm(y.n)===norm(e.n)&&plain(y.memo))
- if(old)return '<details class="oldMemo"><summary>Dernier commentaire, '+shortDay(new Date(x.end))+'</summary><div class="written">'+esc(old.memo)+'</div></details>'
- }
- return ''
+ const b=db.a?.block??(inCycle()?currentBlock():null),l=[]
+ for(const x of db.log){const y=x.ex.find(y=>norm(y.n)===norm(e.n)&&plain(y.memo));if(!y)continue
+  l.push('<b>'+(b!=null&&x.block===b&&Number.isInteger(x.phase)?'S'+(x.phase+1):shortDay(new Date(x.end)))+' :</b> '+esc(plain(y.memo)));if(l.length>9)break}
+ if(!l.length)return ''
+ return '<details class="avantMemo'+(l.length<2&&l[0].length<60?' seul':'')+'"><summary><span>'+l[0]+'</span>'+(l.length>1?'<i>+'+(l.length-1)+'</i>':'')+'</summary>'+l.slice(1).map(t=>'<p>'+t+'</p>').join('')+'</details>'
 }
 
 
