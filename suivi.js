@@ -20,6 +20,7 @@ function verifie(){
  for(const j of Object.keys(db.prot.j)){const d=db.prot.j[j];if(!jOK(j)||!d||!Array.isArray(d.l)){delete db.prot.j[j];continue}d.l=d.l.filter(x=>x&&nbOK(x.g,1000));if(!nbOK(d.o,1000))delete d.o}
  db.prot.f=(Array.isArray(db.prot.f)?db.prot.f:[]).filter(x=>x&&nbOK(x.g,1000));db.prot.non=(Array.isArray(db.prot.non)?db.prot.non:[]).filter(n=>typeof n==='string');if(!nbOK(db.prot.o,1000))delete db.prot.o;if(!nbOK(db.prot.poids,500))db.prot.poids=null
  if(db.moi&&!(db.moi.taille>=100&&db.moi.taille<=250))delete db.moi.taille
+ if(!db.crans||typeof db.crans!=='object'||Array.isArray(db.crans))db.crans={};for(const k of Object.keys(db.crans))if(!(db.crans[k]>0&&db.crans[k]<=20))delete db.crans[k]
  if(!nbOK(db.butCardio,2000))db.butCardio=60
  if(typeof db.phys!=='object'||Array.isArray(db.phys)||!db.phys)db.phys={};for(const k of Object.keys(db.phys))if(!physOK(k,db.phys[k]))delete db.phys[k]
  for(const x of [...(Array.isArray(db.log)?db.log:[]),db.a])for(const e of x?.ex||[])for(const s of e?.sets||[])if(s&&'i' in s&&!rirOK(s.i))delete s.i
