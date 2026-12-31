@@ -19,7 +19,7 @@ function pageForme(){
 }
 
 /* ressenti physique, une fois par semaine */
-const OR='#f2c14e',RP={4:'Un peu plus musclé',3:'Pareil',2:'Un peu moins musclé'},sens=v=>v>3?1:v<3?-1:0,ETAT={1:'En progression',0:'Stagne','-1':'En diminution'}
+const OR='#f2c14e',RP={4:'Un peu plus musclé',3:'Pareil',2:'Un peu moins musclé'},sens=v=>v>3?1:v<3?-1:0,ETAT={1:'En hausse',0:'Stable','-1':'En baisse'}
 const cleS=(t=Date.now())=>jIso(weekStart(t)),physOK=(k,v)=>jOK(k)&&Number.isInteger(v)&&v>=1&&v<=5
 const semFinie=()=>inCycle()?!!programInfo().weeks[thisWeek()]?.every(z=>z.done):weekly().complete
 const questionP=(k,f,q)=>'<section class="qf"><h2 id="qp">'+q+'</h2><div class="phr" role="group" aria-labelledby="qp">'+[4,3,2].map(v=>'<button aria-pressed="'+(db.phys[k]!=null&&sens(db.phys[k])===sens(v))+'" onclick="'+f+v+')">'+RP[v]+'</button>').join('')+'</div></section>'
@@ -110,7 +110,7 @@ function voirDates(){let a=val('pa'),b=val('pb');if(!jOK(a)||!jOK(b))return aver
 function fenetre(){const S=serieP(),[t0,t1]=bornes(),l=S.filter(p=>p.t>=t0&&p.t<=t1),b=S.filter(p=>p.t<t0).at(-1)?.v??l[0]?.v??0
  return l.map(p=>({...p,y:(Math.exp(p.v-b)-1)*100}))}
 /* une seule question : est-ce que je progresse ? */
-let sems=[],avec=['forme','prot','ressenti']
+let sems=[],courts={},avec=['forme','prot','ressenti']
 try{const l=JSON.parse(localStorage.forgeCourbes||'null');if(Array.isArray(l))avec=l.filter(k=>avec.includes(k))}catch{}
 const COMP={forme:['Forme',BLEU],ressenti:['Ressenti physique',OR],prot:['Protéines',VIO]}
 function basculer(k){avec=avec.includes(k)?avec.filter(x=>x!==k):[...avec,k];try{localStorage.forgeCourbes=JSON.stringify(avec)}catch{}const y=scrollY;draw();scrollTo(0,y)}
@@ -144,9 +144,9 @@ function vueCourbes(){
  if(!tous().length)return '<p>Termine ta première séance pour voir ta progression ici.</p>'+btn('Ma séance',"go('lift')",'cta')
  const l=tracé=fenetre(),per=periode()
  if(!l.length)return per+'<p class="muted">Aucune séance sur cette période.</p>'+(plage?btn('Choisir une autre période','feuillePeriode()','full'):'')+bandeau()
- sems=semaines(l);const F={perf:fichePerf,forme:ficheForme,prot:ficheProt,ressenti:ficheRess},X=Object.fromEntries(Object.keys(F).map(k=>[k,F[k](l)])),x=X[met]
+ sems=semaines(l);const F={perf:fichePerf,forme:ficheForme,prot:ficheProt,ressenti:ficheRess},X=Object.fromEntries(Object.keys(F).map(k=>[k,F[k](l)])),x=X[met];courts=X
  return per+'<div class="vigs" role="group" aria-label="Mesure">'+Object.entries(MES).map(([k,[t,c]])=>'<button aria-pressed="'+(k===met)+'" style="--c:'+c+'" onclick="choisirMes(\''+k+'\')"><i></i><span>'+t+'<b>'+X[k].court+'</b></span></button>').join('')+'</div>'+
- '<section class="ana" style="--c:'+MES[met][1]+'">'+x.visu+'<h2>'+x.T+'</h2><p class="muted">'+x.s+'</p>'+(x.courbe?'<div class="gra"><p id="sel" class="sel"></p><svg id="fg" role="img" aria-label="'+MES[met][0]+', semaine par semaine"></svg>'+(met==='perf'?'<p class="cmp">Comparer avec</p><div class="avec">'+Object.entries(COMP).map(([k,[t,c]])=>'<button aria-pressed="'+avec.includes(k)+'" style="--c:'+c+'" onclick="basculer(\''+k+'\')"><span><i></i>'+t+'</span><b id="v-'+k+'"></b></button>').join('')+'</div>':'')+'</div>':'')+(x.cles||'')+(x.bas||'')+'</section>'+bandeau()}
+ '<section class="ana" style="--c:'+MES[met][1]+'">'+x.visu+'<h2>'+x.T+'</h2><p class="muted">'+x.s+'</p>'+(x.courbe?'<div class="gra"><p id="sel" class="sel"></p><svg id="fg" role="img" aria-label="'+MES[met][0]+', semaine par semaine"></svg>'+(met==='perf'?'<p class="cmp" id="cmp"></p><div class="avec">'+Object.entries(COMP).map(([k,[t,c]])=>'<button aria-pressed="'+avec.includes(k)+'" style="--c:'+c+'" onclick="basculer(\''+k+'\')"><span><i></i>'+t+'</span><b id="v-'+k+'"></b></button>').join('')+'</div>':'')+'</div>':'')+(x.cles||'')+(x.bas||'')+'</section>'+bandeau()}
 const guidePerf=()=>'<details class="guide"><summary>Comment c’est calculé</summary><p>Chaque exercice est comparé à lui-même. Tu progresses si tu soulèves plus lourd, ou si tu fais plus de reps au même poids, sans te rapprocher davantage de l’échec. L’app fait ensuite la moyenne de tous tes exercices.</p><p>Exemple : passer de 40 kg × 10 à 42,5 kg × 10 fait +6 %, et de 15 kg × 12 à 15 kg × 13 fait +2 %. Ce n’est donc pas ta force maximale, c’est ce que tu arrives à faire en plus.</p><p>Le RIR change tout : 42,5 kg × 10 au lieu de 40 kg × 10 fait +6 % si tu restes à RIR 3, mais seulement +1 % si tu passes de RIR 3 à RIR 1. Si tu ne notes pas ton RIR, l’app prend celui prévu par le programme.</p><p>Aux dips et aux tractions, ton poids de corps est ajouté au lest'+(db.prot?.poids?' ('+nf(db.prot.poids)+' kg)':', si tu l’as indiqué dans ton profil')+'.</p><p>Si tu passes d’un cycle mécanique à un cycle métabolique, l’app prend un nouveau repère et continue la même courbe. Tu peux regarder plusieurs cycles d’affilée.</p><p>À partir de +1 %, tu progresses. Entre −1 et +1 %, c’est stable. En dessous de −1 %, tu recules.</p><p>Toutes tes séries comptent. Une série en plus ou en moins ne change rien, et le déload ne compte pas. C’est le même calcul que pour ton XP.</p><p>Quand tu compares, chaque courbe a sa propre échelle : regarde si elles montent et descendent ensemble.</p><p>Ce chiffre montre ce que tu es capable de faire, pas ton muscle directement. Sur plusieurs mois, compare aussi tes photos.</p></details>'
 function fichePerf(l){
  const B=bilan(l),ok=B.e!=='attente',v=ok?pctR(B.d):'–'
@@ -214,9 +214,9 @@ function tracerForce(){
   return ligneG(g,P,180,(p,doigt)=>{sel.textContent=doigt?sm(p)+(met==='ressenti'?(p.rs==null?'non noté':RP[3+p.rs].toLowerCase()):valC(met,p.y)):repos},[],{...O,c:MES[met][1]})}
  const b=tracé[0].v-Math.log(1+tracé[0].y/100),P=sems.map(w=>({...w,y:(Math.exp(w.v-b)-1)*100}))
  if(Math.abs(P[0].y)>.05)P.unshift({t:P[0].t-7*JOUR,y:0})
- const der=k=>sems.filter(w=>w[k]!=null).at(-1)?.[k]
  ligneG(g,P,avec.length?210:180,(p,doigt)=>{const v=Math.round(p.y);sel.textContent=doigt?sm(p)+(v>0?'+':v<0?'−':'')+Math.abs(v)+' %':repos
-  for(const k in COMP){const c=k==='ressenti'?'rs':k;$('#v-'+k).textContent=valC(k,doigt?p[c]:der(c))}},avec.map(k=>({k,c:COMP[k][1]})))}
+  for(const k in COMP){const c=k==='ressenti'?'rs':k;$('#v-'+k).textContent=doigt?valC(k,p[c]):courts[k].court}
+  $('#cmp').textContent=doigt?'Cette semaine-là':'Comparer avec (moyennes de la période)'},avec.map(k=>({k,c:COMP[k][1]})))}
 /* par groupe de muscles : une flèche, et les exercices si on touche */
 const GROUPE={Pecs:'Pecs',Dos:'Dos','Épaules':'Épaules',Biceps:'Bras',Triceps:'Bras',Quadriceps:'Jambes',Ischios:'Jambes',Fessiers:'Jambes',Adducteurs:'Jambes',Mollets:'Jambes',Abdos:'Abdos',Gainage:'Abdos'}
 const SIGNE={monte:'M12 19V5M6 11l6-6 6 6',baisse:'M12 5v14M6 13l6 6 6-6',plat:'M6 9.500h12M6 14.500h12',attente:'M9 12h6'},MOTS={monte:'en progrès',baisse:'en baisse',plat:'stable',attente:'pas encore de comparaison'}
