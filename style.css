@@ -332,3 +332,10 @@ button{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .18s,
 
 /* objectif de la séance : valeurs proposées en discret tant qu'on n'y a pas touché */
 .grid .propose{color:#8b8b93;font-weight:500}.guide .but{width:100%;margin:14px 0 16px;font-size:15px}#feuille h3{font-size:17px;margin:18px 0 2px}
+
+/* passage de niveau */
+#niveau{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:radial-gradient(circle at 50% 44%,#3a1a0a 0,#0a0a0b 62%);color:var(--os);overflow:hidden}#niveau::backdrop{background:#0a0a0b}#niveau[open]{display:grid;place-items:center}
+#niveau canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.nv{text-align:center;position:relative}.nv p{margin:0 0 18px;font-size:22px;font-weight:600;color:var(--doux)}
+.nc{position:relative;width:210px;height:210px;margin:0 auto}.nc svg{position:absolute;inset:0;width:100%;height:100%}.nc circle{fill:none;stroke:#ffffff14;stroke-width:9}.nc .arc{stroke:var(--a);stroke-linecap:round}
+.nc b{position:absolute;inset:0;display:grid;place-items:center;font-size:112px;font-weight:750;letter-spacing:-.05em;line-height:1;font-style:italic;padding-right:16px}.nc .vieux{color:var(--doux)}.onde{position:absolute;inset:0;border-radius:50%;border:4px solid var(--a);opacity:0}
+.nv h2{font-size:32px;letter-spacing:-.03em;margin:28px 0 6px}.nv small{font-size:16px}

@@ -50,7 +50,7 @@ function entrer(D=0){
  remplir(main,D+180);if(page==='stats')tracer(main.querySelector('#fg'))
  for(const e of main.querySelectorAll('.profil .xp strong,.ana .tetp b,.fin .tot'))compter(e,1000+D)
  for(const [n,e] of [...main.querySelectorAll('.lxp,.crans i.ok')].entries())if(n<14)bouge(e,[{opacity:0,transform:'translateX(-24px)'},{opacity:1,transform:'none'}],{duration:380,delay:D+200+60*n,easing:RESSORT})
- if(page==='gain'&&/atteint/.test(main.querySelector('.fin h1')?.textContent)||page==='gain'&&/Semaine complète|, record/.test(main.textContent))setTimeout(eclat,450)}
+ if(page==='gain'&&!/atteint/.test(main.querySelector('.fin h1')?.textContent)&&/Semaine complète|, record/.test(main.textContent))setTimeout(eclat,450)}
 const mesures=()=>[...document.querySelectorAll('body>main .ano .v,body>main .bar>*,body>main .sem7 i')].map(e=>e.matches('.v')?['strokeDashoffset',getComputedStyle(e).strokeDashoffset]:e.matches('i')?['height',e.style.height]:['width',e.style.width])
 function suit(av){const l=[...document.querySelectorAll('body>main .ano .v,body>main .bar>*,body>main .sem7 i')];if(l.length!==av.length)return
  l.forEach((e,i)=>{const[k,v]=av[i],n=k==='strokeDashoffset'?getComputedStyle(e)[k]:e.style[k];if(!v||!n||v===n)return
