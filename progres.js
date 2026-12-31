@@ -1,7 +1,6 @@
 /* ---------- forme, progression, calendrier du mois, photos ---------- */
 const BLEU='#6fb7ff',JOUR=864e5
 const QF=[['Ton énergie pendant la séance',['À plat','Faible','Moyenne','Bonne','À fond']],['Ton sommeil la nuit dernière',['Très mauvais','Mauvais','Moyen','Bon','Excellent']],['Ton moral aujourd’hui',['Très bas','Bas','Moyen','Bon','Excellent']]]
-const NOMF=['ton énergie','ton sommeil','ton moral']
 const formeOK=f=>Array.isArray(f)&&f.length===3&&f.every(v=>Number.isInteger(v)&&v>=1&&v<=5)
 const formeP=x=>formeOK(x?.forme)?Math.round((x.forme.reduce((a,b)=>a+b,0)/3-1)*25):null
 const moy=l=>l.length?l.reduce((a,b)=>a+b,0)/l.length:null
@@ -31,15 +30,15 @@ function carteSemaine(){ // du samedi au mercredi, si la semaine a eu au moins u
  return !k||db.phys[k]||!db.log.some(x=>cleS(x.end)===k)?'':'<div class="prevu"><span class="ico" style="--c:'+OR+'">'+icon('stats')+'</span><span><b>Ton ressenti physique</b><small>Une question sur '+(d>4?'ta semaine':'la semaine dernière')+'</small></span><button class="faire" style="background:'+OR+'" onclick="feuillePhys(\''+k+'\')">Noter</button></div>'}
 
 /* l'exemple fictif s'ajoute à l'affichage seulement */
-const EX=typeof DEMO==='undefined'?null:DEMO,exVu=()=>!!EX&&!db.sansDemo
-const tous=()=>[...db.log,...(exVu()?EX.log:[])].sort((a,b)=>b.end-a.end)
+const EX=typeof DEMO==='undefined'?null:DEMO,exVu=()=>!!EX&&!db.sansDemo,exSeul=()=>exVu()&&page==='stats'&&vueP==='courbes' // dans l'analyse, l'exemple ne se mélange pas aux vraies données
+const tous=()=>[...(exSeul()?[]:db.log),...(exVu()?EX.log:[])].sort((a,b)=>b.end-a.end)
 const tousC=()=>exVu()?[...db.cardio,...EX.cardio]:db.cardio
-const tousP=()=>exVu()?{...EX.phys,...db.phys}:db.phys
+const tousP=()=>exSeul()?EX.phys:exVu()?{...EX.phys,...db.phys}:db.phys
 // protéines par jour noté : un jour sans saisie n'est pas un zéro
-const butV=()=>but()||(exVu()?EX.but:0)
-function tousG(){const r=exVu()?{...EX.prot}:{};for(const j in db.prot.j){const g=somme(db,j);if(g>0)r[j]=g}return r}
+const butV=()=>exSeul()?EX.but:but()||(exVu()?EX.but:0)
+function tousG(){const r=exVu()?{...EX.prot}:{};if(exSeul())return r;for(const j in db.prot.j){const g=somme(db,j);if(g>0)r[j]=g}return r}
 const VIO='#b3a0fa',tousF=()=>exVu()?[...photosL,...EX.photos.filter(f=>![].concat(db.demoPh||[]).includes(f.id))].sort((a,b)=>a.j<b.j?-1:1):photosL
-const bandeau=()=>exVu()?'<div class="exemple"><span>Avec l’exemple fictif « '+EX.nom+' »</span>'+btn('Masquer','db.sansDemo=true;save();draw()','ghost')+'</div>':EX?'<div class="exemple"><span>Exemple fictif masqué</span>'+btn('Afficher','db.sansDemo=false;save();draw()','ghost')+'</div>':''
+const bandeau=()=>exVu()?'<div class="exemple"><span>Exemple fictif « '+EX.nom+' »</span>'+btn(exSeul()?'Voir mes données':'Masquer','db.sansDemo=true;save();draw()','ghost')+'</div>':EX?'<div class="exemple"><span>Tes données</span>'+btn('Voir l’exemple','db.sansDemo=false;save();draw()','ghost')+'</div>':''
 function carteDemo(){return !exVu()||db.demoSuppr?'':'<div class="carteP"><button class="poster personal titan" onclick="vueP=\'mois\';go(\'stats\')"><strong>'+EX.nom+'</strong><span class="sub">Programme fictif, '+EX.log.length+' séances</span><span class="etq">Exemple</span></button><button class="plusmenu" aria-label="Options de '+EX.nom+'" onclick="menuDemo()">⋯</button></div>'}
 function menuDemo(){feuille('<h2>'+EX.nom+'</h2><p class="muted">Programme fictif, pour voir Progrès rempli.</p>'+btn('Voir ses données',"fermer();vueP='courbes';go('stats')",'cta')+btn('Supprimer','otDemo()','full danger')+btn('Annuler','fermer()','full'))}
 async function otDemo(){fermer();if(!await demander('Supprimer '+EX.nom+' ? Ses séances restent dans Progrès.'))return;db.demoSuppr=true;save();draw();avis(EX.nom+' supprimé, données gardées')}
@@ -110,10 +109,7 @@ function voirDates(){let a=val('pa'),b=val('pb');if(!jOK(a)||!jOK(b))return aver
 function fenetre(){const S=serieP(),[t0,t1]=bornes(),l=S.filter(p=>p.t>=t0&&p.t<=t1),b=S.filter(p=>p.t<t0).at(-1)?.v??l[0]?.v??0
  return l.map(p=>({...p,y:(Math.exp(p.v-b)-1)*100}))}
 /* une seule question : est-ce que je progresse ? */
-let sems=[],courts={},avec=['forme','prot','ressenti']
-try{const l=JSON.parse(localStorage.forgeCourbes||'null');if(Array.isArray(l))avec=l.filter(k=>avec.includes(k))}catch{}
-const COMP={forme:['Forme',BLEU],ressenti:['Ressenti physique',OR],prot:['Protéines',VIO]}
-function basculer(k){avec=avec.includes(k)?avec.filter(x=>x!==k):[...avec,k];try{localStorage.forgeCourbes=JSON.stringify(avec)}catch{}const y=scrollY;draw();scrollTo(0,y)}
+let sems=[],courts={}
 // un point par semaine : performance, forme, protéines, et ressenti cumulé
 function semaines(l){
  const M=new Map(),G={},P=tousP(),N={};let cu=0;for(const p of l){const k=cleS(p.t);if(!M.has(k))M.set(k,{k,t:+jDate(k),f:[]});const w=M.get(k);w.v=p.v;if(p.f!=null)w.f.push(p.f)}
@@ -138,7 +134,7 @@ function jaugeP(d){
  return '<path d="'+arc(-130,130)+'" class="fondj"/>'+(d!=null&&Math.abs(a)>1?'<path d="'+arc(0,a)+'" stroke="'+c+'" class="traitj"/>':'')+'<path d="M100 3V21" stroke="var(--doux)" stroke-width="2"/>'+(d==null?'':'<circle cx="'+x+'" cy="'+y+'" r="9" fill="'+c+'" stroke="var(--fond)" stroke-width="4"/>')}
 const anneauP=(p,c)=>'<circle cx="100" cy="100" r="88" class="fondj"/>'+(p>0?'<circle cx="100" cy="100" r="88" stroke="'+c+'" class="traitj" pathLength="100" stroke-dasharray="'+Math.min(100,p*100).toFixed(1)+' 100" transform="rotate(-90 100 100)"/>':'')
 const visuel=(svg,gros,petit,cl,lab)=>'<div class="visu'+(svg.includes('M100 3')?' ouv':'')+'"><svg viewBox="0 0 200 200" fill="none" role="img" aria-label="'+lab+'">'+svg+'</svg><div class="tetp '+cl+'"><b class="'+(gros.length>6?'lg':'')+'">'+gros+'</b><span>'+petit+'</span></div></div>'
-const cles=l=>'<div class="cles">'+l.map(([t,v,s,f])=>{const h='<span>'+t+(f?'<svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>':'')+'</span><b>'+v+'</b>'+(s?'<small>'+s+'</small>':'');return f?'<button onclick="'+f+'">'+h+'</button>':'<div>'+h+'</div>'}).join('')+'</div>'
+const cles=l=>'<div class="cles'+(l.length===3?' trois':'')+'">'+l.map(([t,v,s,f])=>{const h='<span>'+t+(f?'<svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>':'')+'</span><b>'+v+'</b>'+(s?'<small>'+s+'</small>':'');return f?'<button onclick="'+f+'">'+h+'</button>':'<div>'+h+'</div>'}).join('')+'</div>'
 const dansPer=j=>{const[t0,t1]=bornes(),t=+jDate(j);return t>=t0&&t<=t1}
 function vueCourbes(){
  if(!tous().length)return '<p>Termine ta première séance pour voir ta progression ici.</p>'+btn('Ma séance',"go('lift')",'cta')
@@ -146,49 +142,30 @@ function vueCourbes(){
  if(!l.length)return per+'<p class="muted">Aucune séance sur cette période.</p>'+(plage?btn('Choisir une autre période','feuillePeriode()','full'):'')+bandeau()
  sems=semaines(l);const F={perf:fichePerf,forme:ficheForme,prot:ficheProt,ressenti:ficheRess},X=Object.fromEntries(Object.keys(F).map(k=>[k,F[k](l)])),x=X[met];courts=X
  return per+'<div class="vigs" role="group" aria-label="Mesure">'+Object.entries(MES).map(([k,[t,c]])=>'<button aria-pressed="'+(k===met)+'" style="--c:'+c+'" onclick="choisirMes(\''+k+'\')"><i></i><span>'+t+'<b>'+X[k].court+'</b></span></button>').join('')+'</div>'+
- '<section class="ana" style="--c:'+MES[met][1]+'">'+x.visu+'<h2>'+x.T+'</h2><p class="muted">'+x.s+'</p>'+(x.courbe?'<div class="gra"><p id="sel" class="sel"></p><svg id="fg" role="img" aria-label="'+MES[met][0]+', semaine par semaine"></svg>'+(met==='perf'?'<p class="cmp" id="cmp"></p><div class="avec">'+Object.entries(COMP).map(([k,[t,c]])=>'<button aria-pressed="'+avec.includes(k)+'" style="--c:'+c+'" onclick="basculer(\''+k+'\')"><span><i></i>'+t+'</span><b id="v-'+k+'"></b></button>').join('')+'</div>':'')+'</div>':'')+(x.cles||'')+(x.bas||'')+'</section>'+bandeau()}
-const guidePerf=()=>'<details class="guide"><summary>Comment c’est calculé</summary><p>Chaque exercice est comparé à lui-même. Tu progresses si tu soulèves plus lourd, ou si tu fais plus de reps au même poids, sans te rapprocher davantage de l’échec. L’app fait ensuite la moyenne de tous tes exercices.</p><p>Exemple : passer de 40 kg × 10 à 42,5 kg × 10 fait +6 %, et de 15 kg × 12 à 15 kg × 13 fait +2 %. Ce n’est donc pas ta force maximale, c’est ce que tu arrives à faire en plus.</p><p>Le RIR change tout : 42,5 kg × 10 au lieu de 40 kg × 10 fait +6 % si tu restes à RIR 3, mais seulement +1 % si tu passes de RIR 3 à RIR 1. Si tu ne notes pas ton RIR, l’app prend celui prévu par le programme.</p><p>Aux dips et aux tractions, ton poids de corps est ajouté au lest'+(db.prot?.poids?' ('+nf(db.prot.poids)+' kg)':', si tu l’as indiqué dans ton profil')+'.</p><p>Si tu passes d’un cycle mécanique à un cycle métabolique, l’app prend un nouveau repère et continue la même courbe. Tu peux regarder plusieurs cycles d’affilée.</p><p>À partir de +1 %, tu progresses. Entre −1 et +1 %, c’est stable. En dessous de −1 %, tu recules.</p><p>Toutes tes séries comptent. Une série en plus ou en moins ne change rien, et le déload ne compte pas. C’est le même calcul que pour ton XP.</p><p>Quand tu compares, chaque courbe a sa propre échelle : regarde si elles montent et descendent ensemble.</p><p>Ce chiffre montre ce que tu es capable de faire, pas ton muscle directement. Sur plusieurs mois, compare aussi tes photos.</p></details>'
+ '<section class="ana" style="--c:'+MES[met][1]+'">'+x.visu+'<h2>'+x.T+'</h2>'+(x.s?'<p class="muted">'+x.s+'</p>':'')+(x.courbe?'<div class="gra"><p id="sel" class="sel"></p><svg id="fg" role="img" aria-label="'+MES[met][0]+', semaine par semaine"></svg>'+'</div>':'')+(x.cles||'')+(x.bas||'')+'</section>'+bandeau()}
+const guidePerf=()=>'<details class="guide"><summary>Comment c’est calculé</summary><p><b>+6 %</b> : comme si tu soulevais 6 % plus lourd, à reps et effort égaux.</p><p>Chaque exercice est comparé à lui-même : charge, reps et RIR. Puis l’app fait la moyenne.</p><p>De −1 à +1 %, c’est stable. Le déload ne compte pas.</p><p>Dips et tractions : ton poids est ajouté au lest'+(db.prot?.poids?' ('+nf(db.prot.poids)+' kg)':', si tu l’as indiqué dans ton profil')+'.</p></details>'
 function fichePerf(l){
  const B=bilan(l),ok=B.e!=='attente',v=ok?pctR(B.d):'–'
  return{court:v,T:B.T,s:B.s,courbe:ok,visu:visuel(jaugeP(ok?B.d:null),v,nomPer(),CLR[B.e],'Performance '+nomPer()+' : '+v),cles:parMuscle(),bas:guidePerf()}}
-// les 5 dernières séances comparées à celles d'avant
-const sensM=(q,s)=>{if(q.length<8)return 0;const d=moy(q.slice(-5))-moy(q.slice(0,-5));return d>s?1:d<-s?-1:0}
 function ficheForme(l){
  const F=l.filter(p=>p.f!=null);if(!F.length)return{court:'–',T:'Rien de noté',s:'Réponds aux trois questions à la fin de ta séance pour suivre ta forme.',visu:visuel(anneauP(0),'–',nomPer(),'','Forme non notée')}
- const m=Math.round(moy(F.map(p=>p.f))),d=sensM(F.map(p=>p.f),6),P=[0,1,2].map(i=>Math.round((moy(F.map(p=>p.x.forme[i]))-1)*25)),mn=Math.min(...P),pire=NOMF[P.indexOf(mn)]
- return{court:m+' %',T:d>0?'Ta forme monte':d<0?'Ta forme baisse':m>=60?'Tu es en forme':m>=45?'Forme moyenne':'Forme basse',s:(d?'Sur tes 5 dernières séances, par rapport à avant.':'En moyenne sur '+F.length+(F.length>1?' séances notées':' séance notée')+', '+nomPer()+'.')+(Math.max(...P)-mn>=8?' Ton point faible : '+pire+'.':''),visu:visuel(anneauP(m/100,BLEU),m+' %','en moyenne','','Forme moyenne '+m+' %'),courbe:sems.some(w=>w.forme!=null),cles:cles([['Énergie',P[0]+' %'],['Sommeil',P[1]+' %'],['Moral',P[2]+' %'],['Séances notées',F.length+' sur '+l.length]])}}
+ const m=Math.round(moy(F.map(p=>p.f))),P=[0,1,2].map(i=>Math.round((moy(F.map(p=>p.x.forme[i]))-1)*25))
+ return{court:m+' %',T:m>=60?'Tu es en forme':m>=45?'Forme moyenne':'Forme basse',visu:visuel(anneauP(m/100,BLEU),m+' %','en moyenne','','Forme moyenne '+m+' %'),courbe:sems.some(w=>w.forme!=null),cles:cles([['Énergie',P[0]+' %'],['Sommeil',P[1]+' %'],['Moral',P[2]+' %']])}}
 function ficheProt(){
  const G=Object.entries(tousG()).filter(([j])=>dansPer(j)).sort(([a],[b])=>a<b?-1:1),o=butV()
  if(!G.length)return{court:'–',T:'Rien de noté',s:'Ajoute ce que tu manges dans Protéines pour voir ta moyenne ici.',visu:visuel(anneauP(0),'–',nomPer(),'','Protéines non notées'),bas:btn('Noter mes protéines','voirProt()','full')}
  const g=G.map(([,v])=>v),m=Math.round(moy(g)),n=o?g.filter(v=>v>=o).length:0,q=o?o-m:0
- return{court:nf(m,0)+' g',T:!o?'Pas encore d’objectif':q<=0?'Objectif atteint en moyenne':'Il te manque '+nf(q,0)+' g par jour',s:'Moyenne '+nomPer()+', sur '+g.length+(g.length>1?' jours notés.':' jour noté.')+(o?' Objectif réussi '+n+(n>1?' fois.':' fois.'):''),visu:visuel(anneauP(o?m/o:0,VIO),nf(m,0)+' g','par jour','','Protéines, moyenne de '+m+' grammes par jour'),courbe:sems.some(w=>w.prot!=null),
-  cles:cles([['Objectif',o?nf(o,0)+' g':'À choisir','','feuilleBut()'],['Jours réussis',o?n+' sur '+g.length:'–'],['Meilleur jour',nf(Math.max(...g),0)+' g'],['Jours notés',String(g.length)]])}}
+ return{court:nf(m,0)+' g',T:!o?'Pas encore d’objectif':q<=0?'Objectif atteint en moyenne':'Il te manque '+nf(q,0)+' g par jour',visu:visuel(anneauP(o?m/o:0,VIO),nf(m,0)+' g','par jour','','Protéines, moyenne de '+m+' grammes par jour'),courbe:sems.some(w=>w.prot!=null),
+  cles:cles([['Objectif',o?nf(o,0)+' g':'À choisir','',exSeul()?'':'feuilleBut()'],['Jours réussis',o?n+' sur '+g.length:'–']])}}
 function ficheRess(){
  const R=Object.entries(tousP()).filter(([k,v])=>physOK(k,v)&&dansPer(plusJ(k,3))).map(([,v])=>sens(v))
  if(!R.length)return{court:'–',T:'Rien de noté',s:'Une question te sera posée à la fin de chaque semaine.',visu:visuel(anneauP(0),'–',nomPer(),'','Ressenti non noté')}
  const p=R.filter(v=>v>0).length,b=R.filter(v=>v<0).length,m=moy(R),e=m>.34?1:m<-.34?-1:0
- return{court:{1:'En hausse',0:'Stable','-1':'En baisse'}[e],T:{1:'Tu te sens plus musclé',0:'Tu ne vois pas de gros changement','-1':'Tu te sens moins musclé'}[e],s:'D’après tes réponses de chaque semaine, '+nomPer()+'.',visu:visuel(anneauP(p/R.length,OR),p+' sur '+R.length,p>1?'semaines en hausse':'semaine en hausse','','Plus musclé '+p+' semaines sur '+R.length),courbe:sems.some(w=>w.ressenti!=null),cles:cles([['Plus musclé',p+(p>1?' semaines':' semaine')],['Pareil',(R.length-p-b)+(R.length-p-b>1?' semaines':' semaine')],['Moins musclé',b+(b>1?' semaines':' semaine')],['Semaines notées',String(R.length)]])}}
+ return{court:{1:'En hausse',0:'Stable','-1':'En baisse'}[e],T:{1:'Tu te sens plus musclé',0:'Pas de changement','-1':'Tu te sens moins musclé'}[e],visu:visuel(anneauP(p/R.length,OR),p+' sur '+R.length,p>1?'semaines en hausse':'semaine en hausse','','Plus musclé '+p+' semaines sur '+R.length),courbe:sems.some(w=>w.ressenti!=null),cles:cles([['Plus musclé',p+' sem.'],['Pareil',(R.length-p-b)+' sem.'],['Moins musclé',b+' sem.']])}}
 function bilan(l){
- const[t0,t1]=bornes(),fini=t1<Date.now(),fj=fini?plage.b:jIso()
- const comp=l.filter(p=>p.d!=null).length,d=l.at(-1).y,F=l.filter(p=>p.f!=null),rec=plage?F:F.slice(-5),av=plage?[]:F.slice(0,-5),fr=moy(rec.map(p=>p.f)),fa=av.length>=3?moy(av.map(p=>p.f)):null
- if(comp<3&&fini)return{e:'attente',T:'Pas assez de séances',s:'Il en faut au moins 3 déjà faites avant pour savoir si tu as progressé sur cette période.'}
- if(comp<3)return{e:'attente',T:'Encore un peu tôt',s:'Il faut refaire tes séances au moins une fois pour comparer. '+(F.length?'Ta forme est déjà suivie.':'En attendant, note ta forme à la fin de chaque séance.')}
- const e=etatD(d),bas=fr!=null&&fr<50,chute=fa!=null&&fr<fa-10
- const m=rec.length?[0,1,2].map(i=>moy(rec.map(p=>p.x.forme[i]))):[],pire=m.length?NOMF[m.indexOf(Math.min(...m))]:''
- const ps=Object.entries(tousP()).filter(([k])=>!plage||plusJ(k,3)>=plage.a&&plusJ(k,3)<=plage.b).sort(([a],[b])=>a<b?-1:1).slice(-4).map(([,v])=>v),pm=ps.length>1?3+moy(ps.map(sens)):null
- const T={monte:'Tu progresses',plat:'Tu stagnes',baisse:'Tu recules'}[e]
- let s
- if(fini){const o=butV(),gr=tousG(),nj=Math.min(28,Math.round((debutJ(plage.b)-debutJ(plage.a))/JOUR)+1),nt=Array.from({length:nj},(_,i)=>plusJ(fj,-i)).filter(j=>gr[j]),n=nt.filter(j=>gr[j]>=o).length
-  s=fr==null?'Ta forme n’était pas notée, donc difficile de dire pourquoi.':bas?(e==='monte'?'Pourtant ta forme était basse, surtout '+pire+'.':'Ta forme était basse, surtout '+pire+'. C’est la première piste.'):e==='monte'?'Et ta forme suivait.':'Ta forme était bonne, donc elle n’explique pas tout.'+(o&&nt.length>=7&&n<nt.length/2?' Côté protéines, objectif atteint '+n+' jour'+(n>1?'s':'')+' sur '+nt.length+' notés.':'')
-  if(pm!=null)s+=pm>=3.5?' Tu te sentais aussi plus musclé.':pm<2.5?' Tu te sentais un peu moins musclé.':''
-  return{e,T:{monte:'Tu as progressé',plat:'Tu as stagné',baisse:'Tu as reculé'}[e],s,d}}
- if(fr==null)s='Note ta forme après tes séances pour savoir si elle y est pour quelque chose.'
- else if(e==='monte')s=chute||bas?'Mais ta forme '+(chute?'baisse':'est basse')+', surtout '+pire+'. À surveiller avant que ça freine.':'Et ta forme suit. Continue comme ça.'
- else if(chute||bas)s='Ta forme '+(chute?'a baissé aussi':'est basse aussi')+', surtout '+pire+'. C’est la première piste à regarder.'
- else{const o=butV(),gr=tousG(),n=o?Array.from({length:28},(_,i)=>plusJ(jIso(),-i)).filter(j=>gr[j]>=o).length:null
-  s='Ta forme est bonne, donc elle n’explique pas tout. '+(n!=null&&n<14?'Regarde plutôt tes protéines : objectif atteint '+n+' jour'+(n>1?'s':'')+' sur 28.':'Regarde plutôt tes charges et ta régularité.')}
- if(pm!=null)s+=pm>=3.5?(e==='monte'?' Tu te sens aussi plus musclé.':' Tu te sens quand même plus musclé.'):pm<2.5?(e==='monte'?' Tu ne le sens pas encore physiquement, mais tes charges le montrent.':' Physiquement aussi, tu le sens.'):''
- return{e,T,s,d}}
+ const comp=l.filter(p=>p.d!=null).length,d=l.at(-1).y,fini=bornes()[1]<Date.now()
+ if(comp<3)return{e:'attente',T:fini?'Pas assez de séances':'Encore un peu tôt',s:fini?'':'Refais tes séances une fois pour comparer.'}
+ const e=etatD(d);return{e,d,s:'',T:(fini?{monte:'Tu as progressé',plat:'Tu as stagné',baisse:'Tu as reculé'}:{monte:'Tu progresses',plat:'Tu stagnes',baisse:'Tu recules'})[e]}}
 /* une courbe simple, en %, avec lecture au doigt */
 function ligneG(g,pts,H,lire,plus=[],o={}){
  const co=o.c||'var(--a)',fx=o.f||(v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' %')
@@ -205,18 +182,44 @@ function ligneG(g,pts,H,lire,plus=[],o={}){
  // on touche : la semaine s'affiche ; quelques secondes après avoir lâché, tout revient
  const bouge=e=>{clearTimeout(fin);const x=e.clientX-g.getBoundingClientRect().left;let k=0;pts.forEach((p,i)=>{if(Math.abs(X(p.t)-x)<Math.abs(X(pts[k].t)-x))k=i});pose(k,true)},lache=()=>{clearTimeout(fin);fin=setTimeout(()=>{if(g.isConnected)pose(pts.length-1,false)},3500)}
  g.onpointerdown=bouge;g.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)bouge(e)};g.onpointerup=g.onpointercancel=g.onpointerleave=lache}
+const marque=(x,y,v,c,z=1)=>v==null?'':'<path d="'+(v>0?'M'+(x-5*z)+' '+(y+4*z)+'L'+x+' '+(y-5*z)+'L'+(x+5*z)+' '+(y+4*z)+'Z':v<0?'M'+(x-5*z)+' '+(y-4*z)+'L'+x+' '+(y+5*z)+'L'+(x+5*z)+' '+(y-4*z)+'Z':'M'+(x-4*z)+' '+(y-1.5)+'h'+8*z+'v3h'+-8*z+'Z')+'" fill="'+(v>0?c:v<0?'#f08a72':'#8b8b93')+'"/>'
+// lecture au doigt : l'indice de la semaine la plus proche, puis retour au repos
+function lecture(g,xs,pose){let fin=null;const bouge=e=>{clearTimeout(fin);const x=e.clientX-g.getBoundingClientRect().left;let k=0;xs.forEach((v,i)=>{if(Math.abs(v-x)<Math.abs(xs[k]-x))k=i});pose(k)},lache=()=>{clearTimeout(fin);fin=setTimeout(()=>{if(g.isConnected)pose(-1)},3500)}
+ g.onpointerdown=bouge;g.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)bouge(e)};g.onpointerup=g.onpointercancel=g.onpointerleave=lache;pose(-1)}
+// performance en grand, puis forme, protéines et ressenti dessous : même axe de temps, chacun sa ligne
+function pile(g,P,dire){
+ const W=g.clientWidth,D=W-46,t0=P[0].t,t1=P.at(-1).t,X=t=>t1===t0?D/2:8+(t-t0)/(t1-t0)*(D-16),bas=146,LG=[['forme','Forme',BLEU],['prot','Protéines',VIO],['rs','Ressenti',OR]],H=184+LG.length*64
+ let a=Math.min(0,...P.map(p=>p.y)),b=Math.max(0,...P.map(p=>p.y));const pas=[1,2,5,10,20,25,50,100,200].find(p=>Math.ceil(b/p)-Math.floor(a/p)<=3)||500;a=Math.floor(a/pas)*pas;b=Math.max(Math.ceil(b/pas)*pas,a+pas*2)
+ const Y=v=>10+(bas-10)*(1-(v-a)/(b-a)),pt=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' %',tr=(q,f,c,w)=>q.length>1?'<path d="M'+q.map(f).join('L')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>':''
+ let h='';for(let v=a;v<=b;v+=pas)h+='<path d="M0 '+Y(v)+'H'+D+'" stroke="#ffffff'+(v?'14':'33')+'"/><text x="'+W+'" y="'+(Y(v)+4)+'" text-anchor="end">'+pt(v)+'</text>'
+ h+=tr(P,p=>X(p.t).toFixed(1)+' '+Y(p.y).toFixed(1),'var(--a)',3)+'<text x="0" y="'+(bas+22)+'">'+shortDay(new Date(t0))+'</text>'+(t1>t0?'<text x="'+D+'" y="'+(bas+22)+'" text-anchor="end">'+shortDay(new Date(t1))+'</text>':'')
+ const L=LG.map(([k,n,c],i)=>{const y=196+i*64,q=P.filter(p=>p[k]!=null),vs=q.map(p=>p[k]),o=k==='prot'?butV():0;let m=Math.min(...vs,o||1e9),z=Math.max(...vs,o||-1e9);const e=Math.max(0,(k==='prot'?40:30)-(z-m))/2;m-=e;z+=e
+  const yv=v=>y+44-(v-m)/(z-m||1)*24
+  h+='<path d="M0 '+(y-13)+'H'+W+'" stroke="#ffffff14"/><circle cx="5" cy="'+(y+3)+'" r="5" fill="'+c+'"/><text class="nl" x="17" y="'+(y+8)+'">'+n+'</text><text class="vl" x="'+W+'" y="'+(y+8)+'" text-anchor="end"></text>'
+  if(k==='rs')h+=q.map(p=>marque(X(p.t),y+31,p.rs,c,P.length>26?.6:1)).join('')
+  else h+=(o&&vs.length?'<path d="M0 '+yv(o)+'H'+D+'" stroke="'+c+'" stroke-opacity=".5" stroke-dasharray="3 5"/>':'')+(q.length>1?tr(q,p=>X(p.t).toFixed(1)+' '+yv(p[k]).toFixed(1),c,2):q.map(p=>'<circle cx="'+X(p.t)+'" cy="'+yv(p[k])+'" r="3.5" fill="'+c+'"/>').join(''))
+  return{k,c,yv,y}})
+ g.setAttribute('viewBox','0 0 '+W+' '+H);g.style.height=H+'px'
+ g.innerHTML='<path id="fil" stroke="#f4f3f1" stroke-opacity=".4" d=""/>'+h+'<circle class="pp" r="6" fill="var(--a)" stroke="#141416" stroke-width="2.5"/>'+L.map(l=>'<circle class="pt" r="4.5" fill="'+l.c+'" stroke="#141416" stroke-width="2"/>').join('')
+ const fil=g.querySelector('#fil'),pp=g.querySelector('.pp'),cs=g.querySelectorAll('.pt'),vl=g.querySelectorAll('.vl')
+ lecture(g,P.map(p=>X(p.t)),i=>{const on=i>=0,p=P[on?i:P.length-1];pp.setAttribute('cx',X(p.t));pp.setAttribute('cy',Y(p.y));fil.setAttribute('d',on?'M'+X(p.t)+' 4V'+(H-4):'')
+  L.forEach((l,n)=>{const v=p[l.k],m=on&&v!=null&&l.k!=='rs';cs[n].style.display=m?'':'none';if(m){cs[n].setAttribute('cx',X(p.t));cs[n].setAttribute('cy',l.yv(v))}
+   const c=courts[l.k==='rs'?'ressenti':l.k].court;vl[n].textContent=on?valC(l.k,v):c==='–'?'non noté':l.k==='rs'?c:'moy. '+c})
+  dire(p,on)})}
 function tracerForce(){
  const g=$('#fg');if(!g||!sems.length)return
- const sel=$('#sel'),a=new Date(sems[0].t),z=new Date(sems.at(-1).t),repos=sems.length>1?shortDay(a)+' – '+shortDay(z):'Semaine du '+shortDay(a),sm=p=>'Semaine du '+shortDay(new Date(p.t))+' : '
+ const sel=$('#sel'),a=new Date(sems[0].t),z=new Date(sems.at(-1).t),repos=sems.length>1?shortDay(a)+' – '+shortDay(z):'Semaine du '+shortDay(a),sm=p=>p.k?'Semaine du '+shortDay(new Date(p.t))+' : ':'Départ : '
+ if(met==='ressenti'){ // une flèche par semaine
+  const P=sems.filter(w=>w.rs!=null),W=g.clientWidth,H=74;if(!P.length)return;const t0=P[0].t,t1=P.at(-1).t,X=t=>t1===t0?W/2:12+(t-t0)/(t1-t0)*(W-24)
+  g.setAttribute('viewBox','0 0 '+W+' '+H);g.style.height=H+'px';g.innerHTML='<path id="fil" stroke="#f4f3f1" stroke-opacity=".4" d=""/>'+P.map(p=>marque(X(p.t),26,p.rs,OR,P.length>26?.7:1.5)).join('')+'<text x="0" y="'+(H-3)+'">'+shortDay(new Date(t0))+'</text>'+(t1>t0?'<text x="'+W+'" y="'+(H-3)+'" text-anchor="end">'+shortDay(new Date(t1))+'</text>':'')
+  return lecture(g,P.map(p=>X(p.t)),i=>{g.querySelector('#fil').setAttribute('d',i<0?'':'M'+X(P[i].t)+' 0V50');sel.textContent=i<0?repos:sm(P[i])+RP[3+P[i].rs].toLowerCase()})}
  if(met!=='perf'){
   const P=sems.filter(w=>w[met]!=null).map(w=>({...w,y:w[met]})),o=butV();if(!P.length)return
-  const O={forme:{a:0,b:100,f:v=>v+' %'},prot:{a:Math.min(...P.map(p=>p.y),o||1e9)-10,b:Math.max(...P.map(p=>p.y),o||0)+10,f:v=>v+' g',ref:o},ressenti:{a:Math.min(0,...P.map(p=>p.y)),b:Math.max(2,...P.map(p=>p.y)),f:()=>''}}[met]
-  return ligneG(g,P,180,(p,doigt)=>{sel.textContent=doigt?sm(p)+(met==='ressenti'?(p.rs==null?'non noté':RP[3+p.rs].toLowerCase()):valC(met,p.y)):repos},[],{...O,c:MES[met][1]})}
+  const O={forme:{a:0,b:100,f:v=>v+' %'},prot:{a:Math.min(...P.map(p=>p.y),o||1e9)-10,b:Math.max(...P.map(p=>p.y),o||0)+10,f:v=>v+' g',ref:o}}[met]
+  return ligneG(g,P,180,(p,doigt)=>{sel.textContent=doigt?sm(p)+valC(met,p.y):repos},[],{...O,c:MES[met][1]})}
  const b=tracé[0].v-Math.log(1+tracé[0].y/100),P=sems.map(w=>({...w,y:(Math.exp(w.v-b)-1)*100}))
  if(Math.abs(P[0].y)>.05)P.unshift({t:P[0].t-7*JOUR,y:0})
- ligneG(g,P,avec.length?210:180,(p,doigt)=>{const v=Math.round(p.y);sel.textContent=doigt?sm(p)+(v>0?'+':v<0?'−':'')+Math.abs(v)+' %':repos
-  for(const k in COMP){const c=k==='ressenti'?'rs':k;$('#v-'+k).textContent=doigt?valC(k,p[c]):courts[k].court}
-  $('#cmp').textContent=doigt?'Cette semaine-là':'Comparer avec (moyennes de la période)'},avec.map(k=>({k,c:COMP[k][1]})))}
+ pile(g,P,(p,on)=>{const v=Math.round(p.y);sel.textContent=on?sm(p)+(v>0?'+':v<0?'−':'')+Math.abs(v)+' %':repos})}
 /* par groupe de muscles : une flèche, et les exercices si on touche */
 const GROUPE={Pecs:'Pecs',Dos:'Dos','Épaules':'Épaules',Biceps:'Bras',Triceps:'Bras',Quadriceps:'Jambes',Ischios:'Jambes',Fessiers:'Jambes',Adducteurs:'Jambes',Mollets:'Jambes',Abdos:'Abdos',Gainage:'Abdos'}
 const SIGNE={monte:'M12 19V5M6 11l6-6 6 6',baisse:'M12 5v14M6 13l6 6 6-6',plat:'M6 9.500h12M6 14.500h12',attente:'M9 12h6'},MOTS={monte:'en progrès',baisse:'en baisse',plat:'stable',attente:'pas encore de comparaison'}
