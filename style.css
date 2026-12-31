@@ -327,7 +327,5 @@ button{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .18s,
 @media(max-width:360px){.avecRir .grid{grid-template-columns:14px .95fr 1fr .8fr .8fr 42px;gap:4px}.avecRir .grid small{font-size:11.5px}}
 
 /* commentaires des semaines d'avant */
-.avantMemo{margin:10px 0 12px;font-size:16px;line-height:1.4;color:var(--a);overflow-wrap:anywhere}.avantMemo summary{list-style:none;display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.avantMemo summary::-webkit-details-marker{display:none}
-.avantMemo summary span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.avantMemo[open] summary span{white-space:pre-wrap;overflow:visible}.avantMemo i{font-style:normal;font-weight:650;font-size:14px;color:var(--doux)}
-.avantMemo summary:after{content:'';flex:none;width:7px;height:7px;margin-right:4px;border:solid var(--doux);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}.avantMemo[open] summary:after{transform:translateY(2px) rotate(225deg)}
-.avantMemo.seul summary{pointer-events:none}.avantMemo.seul summary:after{display:none}.avantMemo.seul summary span{white-space:pre-wrap}.avantMemo p{margin:0 0 10px;white-space:pre-wrap}
+.avantMemo{margin:4px 0 14px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.avantMemo p{margin:0;color:var(--a);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.avantMemo .ghost{padding:0;min-height:44px;color:var(--os);font-size:15px}
+.memoL{border-top:1px solid var(--trait);padding:12px 0;overflow-wrap:anywhere}.memoL b{color:var(--a)}.memoL p{margin:3px 0 0;white-space:pre-wrap;line-height:1.4}
