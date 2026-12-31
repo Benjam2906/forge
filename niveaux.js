@@ -1,6 +1,6 @@
 // L'XP suit la progression réelle : ±200 XP par 1 % de performance (charges et reps), ±20 pour le ressenti physique de la semaine.
 // S'y ajoutent de petits bonus et pénalités sur les séances et les protéines, jugés à la semaine. Tout est recalculé à partir de ce qui est enregistré.
-const parForce=200,parRessenti=20,BAR={seance:5,semaine:15,retard:-5,sautee:-10,prot:3,protRate:-20,protBas:2}
+const parForce=200,parRessenti=20,BAR={seance:5,semaine:15,retard:-5,sautee:-10,prot:3,protRate:-20,protBas:2,perteMax:100}
 const debutS=k=>{const[a,b,c]=k.split('-').map(Number);return+new Date(a,b-1,c)}
 const enPause=(d,k,n=7)=>(d.pauses||[]).some(p=>p.a<=plusJ(k,n-1)&&(!p.b||p.b>=k)) // une journée de pause protège toute la semaine
 const pauseEnCours=(d=db)=>(d.pauses||[]).find(p=>!p.b)
@@ -9,6 +9,14 @@ const objJour=(d,j)=>d.prot?.j?.[j]?.o>0
 const joursProt=(d,k,now=Date.now())=>Array.from({length:7},(_,i)=>plusJ(k,i)).filter(j=>j<=jIso(now)&&protOK(d,j))
 // chaque journée réussie rapporte ; la pénalité des semaines ratées ne commence que le lundi qui suit le premier jour noté avec un objectif
 const debutProt=d=>{const j=Object.keys(d.prot?.j||{}).filter(j=>jOK(j)&&objJour(d,j)).sort()[0];return j?plusJ(cleS(+jDate(j)),7):null}
+// XP de performance : une séance ne peut pas coûter plus de BAR.perteMax. Ce qui a été épargné est retenu, séance type par séance type :
+// en revenant à son niveau on récupère seulement ce qu'on avait vraiment perdu
+function xpForce(S){let t=0,e=0;const du={}
+ for(const p of S){const T=1e2*parForce*(Math.exp(p.v)-1),d=T-t,k=p.x.planId||p.x.name;t=T
+  if(d<-BAR.perteMax){e-=BAR.perteMax;du[k]=(du[k]||0)-d-BAR.perteMax}
+  else if(d>0&&du[k]){const r=Math.min(d,du[k]);du[k]-=r;e+=d-r}
+  else e+=d}
+ return Math.round(e)}
 function progression(d,now=Date.now()){
  const L=d.log.filter(x=>x.end<=now),A=[...L].sort((a,b)=>a.end-b.end),S=serieP(L),ev=[],W={},perso=(programData(false)?.plans||[]).length,ici=cleS(now)
  const add=(t,k,n)=>ev.push({t,k,n}),sem=(k,x)=>W[k]??={n:0,s:new Set(),r:new Set()}
@@ -40,7 +48,7 @@ function progression(d,now=Date.now()){
   if(e.v!=null){if(e.v>=base.v+Math.log(1.01)-1e-9){base={t:e.t,v:e.v};attente=0}else if(e.v<base.v)base.v=e.v}
   else if(e.n>0&&fige(e.t))attente+=e.n}
  const P={seances:0,semaines:0,manques:0,prot:0};for(const e of ev)P[e.k]+=e.n
- const force=Math.round(1e2*parForce*(Math.exp(S.at(-1)?.v||0)-1)),ressenti=parRessenti*Object.entries(d.phys||{}).filter(([k,v])=>physOK(k,v)&&+jDate(k)<=now).reduce((a,[,v])=>a+sens(v),0)
+ const force=xpForce(S),ressenti=parRessenti*Object.entries(d.phys||{}).filter(([k,v])=>physOK(k,v)&&+jDate(k)<=now).reduce((a,[,v])=>a+sens(v),0)
  return{force,ressenti,...P,attente,fige:fige(now),compare:S.filter(p=>p.d!=null).length,der:S.at(-1),total:force+ressenti+P.seances+P.semaines+P.manques+P.prot-attente}}
 const signe=n=>(n>0?'+':n<0?'−':'')+nf(Math.abs(n),0)
 // évolution de l'XP sur 28 jours
