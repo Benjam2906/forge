@@ -33,3 +33,17 @@ function etincelles(c){const x=c.getContext('2d'),W=innerWidth,H=innerHeight,z=M
 const trace=draw;draw=function(){trace();if(!window.forgeGlisse&&['home','gain','prot'].includes(page))try{verifier()}catch{}}
 if(!lu())try{garde(calcul(db).niv.n)}catch{}
 })()
+
+/* bilan du lundi : une semaine pas terminée se solde quand elle est passée, montré une seule fois */
+;(()=>{
+const lu=()=>{try{return localStorage.forgeBilan||''}catch{return ''}},garde=k=>{try{localStorage.forgeBilan=k}catch{}}
+window.bilanSemaine=function(k){
+ const t=debutS(plusJ(k,7)),a=progression(db,t-1),b=progression(db,t),L=[['Performance',b.force-a.force],['Protéines',b.prot-a.prot]].filter(l=>l[1]);if(!L.length)return false
+ const T=L.reduce((s,l)=>s+l[1],0),v=progression(db,t-1),S=serieP(db.log.filter(x=>x.end<t)),d0=S.filter(p=>p.t<debutS(k)).at(-1)?.v||0,d=(Math.exp((S.at(-1)?.v||0)-d0)-1)*100
+ feuille('<h2>Bilan de la semaine</h2><div class="tot '+(T>0?'hx':T<0?'bx':'')+'" style="font-size:44px;font-weight:700;letter-spacing:-.03em;margin:8px 0 12px">'+signe(T)+' XP</div>'+L.map(([n,x])=>'<div class="lxp"><span>'+n+(n==='Performance'?'<small>'+pct1(d)+' sur la semaine</small>':'')+'</span><b class="'+(x>0?'hx':'bx')+'">'+signe(x)+' XP</b></div>').join('')+btn('Continuer','fermer()','cta'))
+ if(T>0)jouer('xp');return true}
+function voir(){if(page!=='home'||db.a||!db.log.length||document.querySelector('#niveau,dialog[open]'))return
+ const k=plusJ(cleS(),-7),v=lu();if(v>=k)return;garde(k);if(v&&db.log.some(x=>cleS(x.end)===k))bilanSemaine(k)}
+if(!lu())garde(plusJ(cleS(),-7))
+const trace=draw;draw=function(){trace();if(!window.forgeGlisse)setTimeout(voir,400)};setTimeout(voir,2600)
+})()
