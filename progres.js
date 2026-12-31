@@ -106,8 +106,11 @@ function feuillePeriode(){
  feuille('<h2>Quelle période ?</h2>'+Object.keys(A).sort().reverse().map(a=>'<h3 class="an">'+a+'</h3><div class="gmo">'+A[a].reverse().map(m=>'<button class="'+(plage?.m===m?'on':'')+'" onclick="voirMoisA(\''+m+'\')">'+nomM(m).replace(/ \d+$/,'')+'</button>').join('')+'</div>').join('')+
  '<h3 class="an">Dates précises</h3><div class="deux"><label>Du<input id="pa" type="date" max="'+jIso()+'" value="'+(plage?.a||plusJ(jIso(),-30))+'"></label><label>Au<input id="pb" type="date" max="'+jIso()+'" value="'+(plage&&plage.b<jIso()?plage.b:jIso())+'"></label></div>'+btn('Voir ces dates','voirDates()','cta')+btn('Fermer','fermer()','full'))}
 function voirDates(){let a=val('pa'),b=val('pb');if(!jOK(a)||!jOK(b))return avertir('Choisis les deux dates.');if(a>b)[a,b]=[b,a];plage={a,b};fermer();draw();scrollTo(0,0)}
-function fenetre(){const S=serieP(),[t0,t1]=bornes(),l=S.filter(p=>p.t>=t0&&p.t<=t1),b=S.filter(p=>p.t<t0).at(-1)?.v??l[0]?.v??0
- return l.map(p=>({...p,y:(Math.exp(p.v-b)-1)*100}))}
+// performance d'une période : la moyenne exacte des exercices comparés, programme par programme, puis on additionne les programmes
+function fenetre(){
+ const[t0,t1]=bornes(),l=serieP().filter(p=>p.t>=t0&&p.t<=t1).map(p=>({...p,pr:progDe(p.x)})),T={},M={}
+ for(const p of l)for(const z of p.ex){(T[p.pr]??=new Set()).add(z.k);(M[p.pr+'|'+z.m]??=new Set()).add(z.k)}
+ let v=0;return l.map(p=>{const mg={};for(const z of p.ex){v+=z.g/T[p.pr].size;mg[z.m]=(mg[z.m]||0)+z.g/M[p.pr+'|'+z.m].size}return{...p,mg,v,y:(Math.exp(v)-1)*100}})}
 // jusqu'à un mois : un point par séance (ou par jour) ; au-delà : la moyenne de la semaine
 const courte=()=>plage?(debutJ(plage.b)-debutJ(plage.a))/JOUR<=31:duree===30
 const QN=['Énergie','Sommeil','Moral'];let detF=null
