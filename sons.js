@@ -2,9 +2,20 @@
 ;(()=>{
 const note=(c,t,f,d,v,type='sine')=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.02);return o}
 const clair=(c,t,f,d,v)=>{note(c,t,f,d,v);note(c,t,f*2,d*.6,v*.35);note(c,t,f*3.01,d*.3,v*.12)}
+// un disque posé sur la barre : choc bref, corps grave, puis résonance du métal
+let tole=null
+function metal(c){if(tole?.sampleRate===c.sampleRate)return tole
+ const R=c.sampleRate,n=Math.floor(R*.7),b=c.createBuffer(1,n,R),x=b.getChannelData(0),P=2*Math.PI,T=[[1210,.16,.2],[1893,.11,.14],[2977,.07,.09],[4120,.04,.05]];let ph=0,l=[0,0,0],m=0
+ for(let i=0;i<n;i++){const t=i/R,a=Math.min(1,t/.003);let v=0
+  if(t<.05){l=[l[1],l[2],Math.random()*2-1];v+=(l[0]+l[1]+l[2])/3*Math.min(1,t/.001)*Math.exp(-t/.008)*.85}
+  if(t<.3){ph+=(85+75*Math.exp(-t/.03))/R;v+=Math.sin(P*ph)*a*Math.exp(-t/.07)*.6}
+  for(const[f,d,g]of T)v+=Math.sin(P*f*t)*a*Math.exp(-t/d)*g
+  x[i]=v*Math.min(1,(n-i)/(R*.03));m=Math.max(m,Math.abs(x[i]))}
+ for(let i=0;i<n;i++)x[i]*=.45/m
+ return tole=b}
 const SONS={
  tic:(c,t)=>note(c,t,880,.07,.12),
- serie:(c,t)=>{clair(c,t,659,.13,.2);clair(c,t+.075,988,.24,.22)},
+ serie:(c,t)=>{const s=c.createBufferSource();s.buffer=metal(c);s.connect(c.destination);s.start(t)},
  xp:(c,t)=>[523,659,784,1047].forEach((f,i)=>clair(c,t+i*.085,f,i===3?.55:.2,.2)),
  grand:(c,t)=>{const o=note(c,t,120,.5,.55);o.frequency.exponentialRampToValueAtTime(48,t+.3);[523,659,784,1047,1319].forEach((f,i)=>clair(c,t+.08+i*.09,f,.22,.17));[784,1047,1319].forEach(f=>clair(c,t+.56,f,1.1,.14))}}
 window.forgeSons=SONS
