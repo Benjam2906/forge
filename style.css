@@ -350,3 +350,7 @@ button{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .18s,
 @media(max-width:374px){.vigs{gap:4px}.vigs button{padding:9px 1px!important}.vigs span{font-size:10.5px!important}.vigs b{font-size:13px!important}.cles.trois>*{padding:11px 7px!important}.cles.trois span{font-size:12px}}
 .cles span{width:100%}.choixQ>[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--c)!important;background:var(--haut)!important}
 .teteg{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;margin-bottom:6px}.teteg .sel{min-width:0}.pas2{display:flex;flex:none;background:#ffffff0d;border-radius:10px;padding:2px}.pas2 button{position:relative;min-height:32px;padding:4px 10px;border-radius:8px;background:none;color:var(--doux);font-size:13px;font-weight:600}.pas2 button:before{content:'';position:absolute;inset:-7px 0}.pas2 [aria-pressed=true]{background:#ffffff1f;color:var(--os)}
+dialog:focus,dialog:focus-visible{outline:none}
+/* iPhone : un bouton centre son contenu, on l'étire explicitement */
+.cles>button{display:flex!important;flex-direction:column;align-items:stretch;justify-content:center}.cles>button>*{align-self:stretch;width:auto}.cles>button b{justify-content:flex-start}
+.progm{display:flex;align-items:baseline;justify-content:space-between;margin:20px 0 6px}.progm h3{margin:0!important;font-size:17px}.progm b{font-size:16px}

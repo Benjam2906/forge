@@ -72,11 +72,11 @@ function serieP(liste){
   if(x.phase===4)continue // le déload est léger exprès, il ne compte pas comme une baisse
   const pr=x.planId?x.planId.replace(/\d+$/,''):'perso';if(pr!==avant){if(avant)fin[avant]=v;deb=v;avant=pr}
   total++;nb[pr]=(nb[pr]||0)+1;const autres=total-nb[pr]
-  const l=[],vus=new Set();for(const e of x.ex){const s=meilleure(e);if(!s)continue;const k=cleX(x,e,s);if(vus.has(k))continue;vus.add(k);const h=niveauxS(x,e,s),a=av[k];if(!a){av[k]={f:h,t:x.end,p:pr,o:autres,m:GROUPE[e.muscle]||'Autres'};continue}
-   let g=ecartS(h,a.f);const n=a.f.length
-   if(autres-a.o>=5){g=g>0?Math.max(0,g-Math.max(0,deb-(fin[pr]??deb))):0;a.f=h} // retour sur un ancien cycle : seul le gain pas encore compté s'ajoute, et se réhabituer n'est pas régresser
-   else if(g<0&&g>-TOL)g=0;else a.f=h
-   a.t=x.end;a.o=autres;l.push(g);r.ex.push({n:e.n,s,g,q:Math.min(h.length,n),m:a.m})}
+  const l=[],vus=new Set();for(const e of x.ex){const s=meilleure(e);if(!s)continue;const k=cleX(x,e,s);if(vus.has(k))continue;vus.add(k);const h=niveauxS(x,e,s),a=av[k];if(!a){av[k]={f:h,s,ts:x.end,t:x.end,p:pr,o:autres,m:GROUPE[e.muscle]||'Autres'};continue}
+   let g=ecartS(h,a.f);const n=a.f.length,ref=a.s,tr=a.ts
+   if(autres-a.o>=5){g=g>0?Math.max(0,g-Math.max(0,deb-(fin[pr]??deb))):0;a.f=h;a.s=s;a.ts=x.end} // retour sur un ancien cycle : seul le gain pas encore compté s'ajoute, et se réhabituer n'est pas régresser
+   else if(g<0&&g>-TOL)g=0;else{a.f=h;a.s=s;a.ts=x.end}
+   a.t=x.end;a.o=autres;l.push(g);r.ex.push({n:e.n,k,s,g,ref,tr,q:Math.min(h.length,n),m:a.m})}
   if(l.length){const vus6=Object.values(av).filter(a=>a.p===pr&&x.end-a.t<42*JOUR),n=vus6.length;r.mg={};for(const z of r.ex)r.mg[z.m]=(r.mg[z.m]||0)+z.g/vus6.filter(a=>a.m===z.m).length;r.d=(Math.exp(moy(l))-1)*100;v+=l.reduce((a,b)=>a+b,0)/n;r.v=v}}
  return out}
 let vueP='courbes',duree=30
@@ -237,19 +237,24 @@ function lireMus(){
 function parMuscle(){
  const L=lireMus();if(!L.length)return ''
  return '<div class="heading"><h2>Par muscle</h2></div><div class="cles muscl">'+L.map(g=>'<button aria-label="'+g.n+', '+MOTS[g.e]+'" onclick="voirMus(\''+g.n+'\')"><span>'+g.n+'<svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span><b class="'+CLR[g.e]+'">'+(g.d==null?'<i>Pas encore</i>':sig(g.e)+pctR(g.d))+'</b></button>').join('')+'</div>'}
+const pct1=d=>d==null?'–':Math.abs(d)<.05?'0 %':(d>0?'+':'−')+nf(Math.abs(d),1)+' %'
 function voirMus(n){
  const g=lireMus().find(g=>g.n===n);if(!g)return
- feuille('<h2>'+n+'</h2><p class="muted">'+(g.d==null?'Refais ces exercices pour avoir une comparaison.':pctR(g.d)+' '+nomPer())+'</p><div class="exl">'+g.l.map(z=>btn('<span class="body"><b>'+esc(z.n)+'</b><small>'+(z.d!=null?serieT(z.q0.s)+' → ':'')+serieT(z.l.at(-1).s)+'</small></span><em class="'+CLR[etatD(z.d)]+'">'+pctR(z.d)+'</em>','voirExo('+exos.indexOf(z)+',\''+n+'\')','lix')).join('')+'</div>'+btn('Fermer','fermer()','full'))}
+ const P=[...new Set(g.l.map(z=>z.pr))].map(id=>({id,l:g.l.filter(z=>z.pr===id),t:Math.min(...g.l.filter(z=>z.pr===id).map(z=>z.l[0].t)),v:tracé.filter(p=>p.mg&&n in p.mg&&progDe(p.x)===id).reduce((a,p)=>a+p.mg[n],0)})).sort((a,b)=>a.t-b.t)
+ const lig=z=>btn('<span class="body"><b>'+esc(z.n2||z.n)+'</b><small>'+(z.d!=null?serieT(z.s0)+' → ':'')+serieT((z.l.filter(p=>!p.leger).at(-1)||z.l.at(-1)).s)+'</small></span><em class="'+CLR[etatD(z.d)]+'">'+pct1(z.d)+'</em>','voirExo('+exos.indexOf(z)+',\''+n+'\')','lix')
+ feuille('<h2>'+n+'</h2><p class="muted">'+(g.d==null?'Refais ces exercices pour avoir une comparaison.':pct1(g.d)+' '+nomPer()+(P.length>1?', programmes additionnés':', moyenne des exercices'))+'</p>'+P.map(p=>(P.length>1?'<div class="progm"><h3>'+nomP(p.id)+'</h3><b>'+(p.l.some(z=>z.d!=null)?pct1((Math.exp(p.v)-1)*100):'–')+'</b></div>':'')+'<div class="exl">'+p.l.map(lig).join('')+'</div>').join('')+btn('Fermer','fermer()','full'))}
 /* exercice par exercice */
 let exos=[]
 function lireExos(){
- const[t0,t1]=bornes(),M=new Map()
- const L=tous();for(let i=L.length-1;i>=0;i--){const x=L[i];for(const e of x.ex){const s=meilleure(e);if(!s)continue;if(!M.has(e.n))M.set(e.n,{n:e.n,m:e.muscle,l:[]});M.get(e.n).l.push({t:x.end,s,h:niveauxS(x,e,s),c:cleX(x,e,s),leger:x.phase===4})}}
- exos=[...M.values()].map(z=>{const w=z.l.filter(p=>p.t>=t0&&p.t<=t1),f=w.filter(p=>!p.leger),c=f.at(-1)?.c,av=z.l.filter(p=>p.t<t0&&!p.leger&&p.c===c).at(-1),q=[...(av?[av]:[]),...f.filter(p=>p.c===c)];return{...z,l:w,q,q0:q[0],d:q.length>1?(Math.exp(ecartS(q.at(-1).h,q[0].h))-1)*100:null}}).filter(z=>z.l.length).sort((a,b)=>(b.d??-1e9)-(a.d??-1e9))}
+ const[t0,t1]=bornes(),M=new Map(),G={},L=tous()
+ for(let i=L.length-1;i>=0;i--){const x=L[i];if(x.end<t0||x.end>t1)continue;for(const e of x.ex){const s=meilleure(e);if(!s)continue;const k=cleX(x,e,s);if(!M.has(k))M.set(k,{k,n:e.n,m:e.muscle,plage:reps(e),pr:progDe(x),l:[]});M.get(k).l.push({t:x.end,s,leger:x.phase===4})}}
+ for(const p of tracé)for(const z of p.ex){const g=G[z.k]??={g:0,s0:z.ref,q:[{t:z.tr,s:z.ref,y:0}]};g.g+=z.g;g.q.push({t:p.t,s:z.s,y:(Math.exp(g.g)-1)*100})}
+ exos=[...M.values()].map(z=>{const g=G[z.k];return{...z,q:g?g.q:[],s0:g?.s0,d:g?(Math.exp(g.g)-1)*100:null}}).sort((a,b)=>(b.d??-1e9)-(a.d??-1e9))
+ for(const z of exos)if(exos.some(y=>y!==z&&y.n===z.n&&y.pr===z.pr&&y.m===z.m))z.n2=z.n+', '+z.plage}
 function voirExo(i,mu){
- const z=exos[i],q=z.q,H=[...(q[0]&&!z.l.includes(q[0])?[q[0]]:[]),...z.l]
- feuille('<h2>'+esc(z.n)+'</h2>'+(q.length>1?'<div class="ana"><div class="tetp"><b id="xv"></b><span id="xt"></span></div></div><svg id="courbe" role="img" aria-label="Progression sur cet exercice"></svg>':'<p class="muted">La courbe apparaît quand tu refais cet exercice.</p>')+'<table class="tsem"><thead><tr><th scope="col">Date</th><th scope="col">Meilleure série</th></tr></thead><tbody>'+H.slice(-6).reverse().map(p=>'<tr><th scope="row">'+shortDay(new Date(p.t))+'</th><td>'+serieT(p.s)+(p.leger?' <i>déload</i>':'')+'</td></tr>').join('')+'</tbody></table>'+(mu?btn('Retour à '+mu,"voirMus('"+mu+"')",'full'):'')+btn('Fermer','fermer()','full'))
- if(q.length>1){const P=q.map(p=>({t:p.t,s:p.s,y:(Math.exp(ecartS(p.h,q[0].h))-1)*100})),L=(p,doigt)=>{$('#xv').textContent=pctR(p.y);$('#xt').textContent=serieT(p.s)+', '+shortDay(new Date(p.t))};L(P.at(-1));ligneG($('#courbe'),P,160,L)}}
+ const z=exos[i],q=z.q
+ feuille('<h2>'+esc(z.n)+'</h2>'+(q.length>1?'<div class="ana"><div class="tetp"><b id="xv"></b><span id="xt"></span></div></div><svg id="courbe" role="img" aria-label="Progression sur cet exercice"></svg>':'<p class="muted">La courbe apparaît quand tu refais cet exercice.</p>')+'<table class="tsem"><thead><tr><th scope="col">Date</th><th scope="col">Meilleure série</th></tr></thead><tbody>'+z.l.slice(-6).reverse().map(p=>'<tr><th scope="row">'+shortDay(new Date(p.t))+'</th><td>'+serieT(p.s)+(p.leger?' <i>déload</i>':'')+'</td></tr>').join('')+'</tbody></table>'+(mu?btn('Retour à '+mu,"voirMus('"+mu+"')",'full'):'')+btn('Fermer','fermer()','full'))
+ if(q.length>1){const L=p=>{$('#xv').textContent=pct1(p.y);$('#xt').textContent=serieT(p.s)+', '+shortDay(new Date(p.t))};L(q.at(-1));ligneG($('#courbe'),q,160,L)}}
 
 /* calendrier du mois et de l'année */
 let mois=null

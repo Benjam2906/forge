@@ -75,7 +75,7 @@ function garderProfil(){
  db.prot.poids=p||null;db.moi={nom:val('mnom').trim(),photo:photoN,...(t?{taille:t}:{})};save();fermer();draw()}
 
 /* feuilles */
-function feuille(h){fermer();const d=document.createElement('dialog');d.className='boite bas';d.id='feuille';d.innerHTML=h;document.body.append(d);d.onclick=e=>{if(e.target===d)fermer()};d.onclose=()=>d.remove();d.showModal()}
+function feuille(h){fermer();const d=document.createElement('dialog');d.className='boite bas';d.id='feuille';d.innerHTML=h;d.tabIndex=-1;document.body.append(d);d.onclick=e=>{if(e.target===d)fermer()};d.onclose=()=>d.remove();d.showModal();d.focus()}
 function fermer(){const d=document.querySelector('#feuille');if(d){d.close();d.remove()}}
 const val=i=>document.querySelector('#'+i)?.value
 const lireNb=v=>{const n=parseFloat(String(v??'').replace(',','.'));return Number.isFinite(n)&&n>0?n:0}
