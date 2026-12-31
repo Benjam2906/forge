@@ -89,7 +89,7 @@ let tracé=[]
 /* période : un raccourci (1 mois, 3 mois…), un mois précis, ou deux dates */
 let plage=null // {a,b} jours inclus, m = mois si c'est un mois entier
 const debutJ=j=>{const[a,b,c]=j.split('-').map(Number);return+new Date(a,b-1,c)}
-const bornes=()=>plage?[debutJ(plage.a),debutJ(plusJ(plage.b,1))-1]:[duree?Date.now()-duree*JOUR:0,Infinity]
+const bornes=()=>plage?[debutJ(plage.a),debutJ(plusJ(plage.b,1))-1]:[duree?debutJ(cleS(Date.now()-duree*JOUR)):0,Infinity] // on part d'un lundi : jamais de semaine coupée au début
 const nomM=m=>new Date(+m.slice(0,4),+m.slice(5)-1,1,12).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())
 const nomPl=()=>plage.m?nomM(plage.m):'Du '+dateC(plage.a)+' au '+dateC(plage.b)
 function moisDe(m){const[a,b]=m.split('-').map(Number);plage={a:m+'-01',b:m+'-'+String(new Date(a,b,0).getDate()).padStart(2,'0'),m}}
