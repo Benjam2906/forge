@@ -111,6 +111,9 @@ function fenetre(){const S=serieP(),[t0,t1]=bornes(),l=S.filter(p=>p.t>=t0&&p.t<
 // jusqu'à un mois : un point par séance (ou par jour) ; au-delà : la moyenne de la semaine
 const courte=()=>plage?(debutJ(plage.b)-debutJ(plage.a))/JOUR<=31:duree===30
 const QN=['Énergie','Sommeil','Moral'];let detF=null
+let parSem=false // sur un mois : détail, ou moyenne de la semaine
+const choixPas=()=>!courte()||met!=='forme'&&met!=='prot'?'':'<div class="pas2" role="group" aria-label="Précision">'+[[false,met==='prot'?'Jour':'Séance'],[true,'Semaine']].map(([v,t])=>'<button aria-pressed="'+(parSem===v)+'" onclick="voirPas('+v+')">'+t+'</button>').join('')+'</div>'
+function voirPas(v){if(parSem===v)return;parSem=v;const y=scrollY;draw();scrollTo(0,y)}
 function voirQ(i){detF=detF===i?null:i;const y=scrollY;draw();scrollTo(0,y)}
 function pointsF(l,jour){
  const v=p=>detF==null?p.f:(p.x.forme[detF]-1)*25,F=l.filter(p=>p.f!=null);if(jour)return F.map(p=>({t:p.t,y:v(p)}))
@@ -150,7 +153,7 @@ function vueCourbes(){
  if(!l.length)return per+'<p class="muted">Aucune séance sur cette période.</p>'+(plage?btn('Choisir une autre période','feuillePeriode()','full'):'')+bandeau()
  sems=semaines(l);const F={perf:fichePerf,forme:ficheForme,prot:ficheProt,ressenti:ficheRess},X=Object.fromEntries(Object.keys(F).map(k=>[k,F[k](l)])),x=X[met];courts=X
  return per+'<div class="vigs" role="group" aria-label="Mesure">'+Object.entries(MES).map(([k,[t,c]])=>'<button aria-pressed="'+(k===met)+'" style="--c:'+c+'" onclick="choisirMes(\''+k+'\')"><i></i><span>'+t+'<b>'+X[k].court+'</b></span></button>').join('')+'</div>'+
- '<section class="ana" style="--c:'+MES[met][1]+'">'+x.visu+'<h2>'+x.T+'</h2>'+(x.s?'<p class="muted">'+x.s+'</p>':'')+(x.courbe?'<div class="gra"><p id="sel" class="sel"></p><svg id="fg" role="img" aria-label="'+MES[met][0]+', semaine par semaine"></svg>'+'</div>':'')+(x.cles||'')+(x.bas||'')+'</section>'+bandeau()}
+ '<section class="ana" style="--c:'+MES[met][1]+'">'+x.visu+'<h2>'+x.T+'</h2>'+(x.s?'<p class="muted">'+x.s+'</p>':'')+(x.courbe?'<div class="gra"><div class="teteg"><p id="sel" class="sel"></p>'+choixPas()+'</div><svg id="fg" role="img" aria-label="'+MES[met][0]+', semaine par semaine"></svg>'+'</div>':'')+(x.cles||'')+(x.bas||'')+'</section>'+bandeau()}
 const guidePerf=()=>'<details class="guide"><summary>Comment c’est calculé</summary><p><b>+6 %</b> : comme si tu soulevais 6 % plus lourd, à reps et effort égaux.</p><p>Chaque exercice est comparé à lui-même : charge, reps et RIR. Puis l’app fait la moyenne.</p><p>De −1 à +1 %, c’est stable. Le déload ne compte pas.</p><p>Dips et tractions : ton poids est ajouté au lest'+(db.prot?.poids?' ('+nf(db.prot.poids)+' kg)':', si tu l’as indiqué dans ton profil')+'.</p></details>'
 function fichePerf(l){
  const B=bilan(l),ok=B.e!=='attente',v=ok?pctR(B.d):'–'
@@ -216,7 +219,7 @@ function tracerForce(){
  const g=$('#fg');if(!g||!sems.length)return
  const sel=$('#sel'),a=new Date(sems[0].t),z=new Date(sems.at(-1).t),repos=sems.length>1?shortDay(a)+' – '+shortDay(z):'Semaine du '+shortDay(a),sm=p=>p.k?'Semaine du '+shortDay(new Date(p.t))+' : ':'Départ : '
  if(met!=='perf'){
-  const jour=courte()&&met!=='ressenti',o=butV(),nom=met==='forme'&&detF!=null?QN[detF]+', ':''
+  const jour=courte()&&met!=='ressenti'&&!parSem,o=butV(),nom=met==='forme'&&detF!=null?QN[detF]+', ':''
   const P=met==='forme'?pointsF(tracé,jour):jour?Object.entries(tousG()).filter(([j])=>dansPer(j)).sort(([a],[b])=>a<b?-1:1).map(([j,v])=>({t:+jDate(j),y:v,j})):sems.filter(w=>w[met]!=null).map(w=>({...w,y:w[met]}));if(!P.length)return
   const O={forme:{a:0,b:100,f:v=>v+' %'},prot:{a:Math.max(0,Math.min(...P.map(p=>p.y),o||1e9)-10),b:Math.max(...P.map(p=>p.y),o||0)+10,f:v=>v+' g',ref:o},ressenti:{a:Math.min(0,...P.map(p=>p.y)),b:Math.max(2,...P.map(p=>p.y)),f:()=>''}}[met]
   const du=P.length>1?shortDay(new Date(P[0].t))+' – '+shortDay(new Date(P.at(-1).t)):shortDay(new Date(P[0].t))
