@@ -200,9 +200,9 @@ function exercise(p,live){
  let head='<div class=row>'+btn(icon('ret')+'Tous les exercices',"go('"+back+"')",'ghost')+(live?'<button id="elapsed" aria-label="Réinitialiser le chrono" onclick="resetTime()"></button>':'<small>Exercice '+(focusEx+1)+' sur '+p.ex.length+'</small>')+'</div>'+CAR+'<h1>'+esc(e.n)+'</h1>'+guide(p,e,1)
  if(!live)return head+guide(p,e)+oldMemo(e)+(db.a?'':dock('Démarrer ici','start('+selected+');openEx('+focusEx+')'))
  let prev=db.log.flatMap(x=>x.ex).find(x=>x.n===e.n&&x.sets.some(s=>s.ok))?.sets.filter(s=>s.ok)||[]
- return head+'<div class="card log" style="--c:'+PIL.muscu.c+'"><div class="grid muted"><span>N°</span><span>Avant</span><span>kg</span><span>Reps</span><span>OK</span></div>'+e.sets.map((s,k)=>{
+ return head+'<div class="card log'+(sansRir(e)?'':' avecRir')+'" style="--c:'+PIL.muscu.c+'"><div class="grid muted"><span>N°</span><span>Avant</span><span>kg</span><span>Reps</span>'+(sansRir(e)?'':'<span>RIR</span>')+'<span>OK</span></div>'+e.sets.map((s,k)=>{
  let q=prev[k],id=focusEx+','+k
- return '<div class="grid '+(k===j?'current':'')+'"><b>'+(k+1)+'</b><small>'+(q?nf(q.k,2)+' × '+q.r:'—')+'</small>'+['k','r'].map(key=>'<input aria-label="'+(key=='k'?'Charge en kg':'Répétitions')+' série '+(k+1)+'" inputmode="'+(key=='k'?'decimal':'numeric')+'" value="'+esc(String(s[key]??'').replace('.',','))+'" '+(s.ok?'readonly':'')+' onfocus="this.select()" oninput="db.a.ex['+focusEx+'].sets['+k+'].'+key+'=this.value;save()">').join('')+btn(icon('check')+'<span class=sr>Valider</span>','toggle('+id+')',s.ok?'on':'')+'</div>'
+ return '<div class="grid '+(k===j?'current':'')+'"><b>'+(k+1)+'</b><small>'+(q?nf(q.k,2)+' × '+q.r+(rirOK(q.i)&&!sansRir(e)?'<br>RIR '+(q.i===4?'4+':q.i):''):'—')+'</small>'+['k','r'].map(key=>'<input aria-label="'+(key=='k'?'Charge en kg':'Répétitions')+' série '+(k+1)+'" inputmode="'+(key=='k'?'decimal':'numeric')+'" value="'+esc(String(s[key]??'').replace('.',','))+'" '+(s.ok?'readonly':'')+' onfocus="this.select()" oninput="db.a.ex['+focusEx+'].sets['+k+'].'+key+'=this.value;save()">').join('')+(sansRir(e)?'':choixRir(p,e,s,'noterRir('+id+',this.value)','RIR série '+(k+1)))+btn(icon('check')+'<span class=sr>Valider</span>','toggle('+id+')',s.ok?'on':'')+'</div>'
  }).join('')+'<div class=row>'+btn('Ajouter une série','addSet('+focusEx+')','ghost')+(!e.sets.at(-1).ok&&e.sets.length>1?btn('Retirer une série','db.a.ex['+focusEx+'].sets.pop();save();draw()','ghost'):'')+'</div></div><div id=timer class=row></div>'+oldMemo(e)+guide(p,e)+noteField(e,'memo','Mon commentaire','Réglage, sensations, repère pour la prochaine fois…','db.a.ex[focusEx].memo=this.value')+dock(j>=0?'Valider la série '+(j+1):all?'Bilan de séance':'Exercice suivant',j>=0?'toggle('+focusEx+','+j+')':'resumeEx()')
 }
 function clipStore(n,file){return new Promise((ok,fail)=>{
@@ -374,7 +374,7 @@ function logCard(i){
  let rows=x.ex.map(e=>{
  let sets=e.sets.filter(s=>s.ok)
  if(!sets.length&&!plain(e.memo))return ''
- return '<section class="exerciseLog"><b>'+esc(e.n)+'</b><small>'+sets.map(s=>nf(s.k,2)+' kg × '+esc(s.r)).join(', ')+'</small>'+(plain(e.memo)?'<div class="written comment">'+esc(e.memo)+'</div>':'')+'</section>'
+ return '<section class="exerciseLog"><b>'+esc(e.n)+'</b><small>'+sets.map(s=>nf(s.k,2)+' kg × '+esc(s.r)+(rirOK(s.i)?' (RIR '+(s.i===4?'4+':s.i)+')':'')).join(', ')+'</small>'+(plain(e.memo)?'<div class="written comment">'+esc(e.memo)+'</div>':'')+'</section>'
  }).join('')
  return '<details class="card logCard">'+head+stats+general+rows+etiqForme(x)+btn('Supprimer la séance','erase('+i+')','danger full')+'</details>'
 }

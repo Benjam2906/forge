@@ -55,13 +55,18 @@ const force=s=>(s.k||1)*(1+s.r/30),cleX=(x,e,s)=>(x.planId||x.name)+'|'+e.n.trim
 const meilleure=e=>e.sets.filter(s=>s.ok).reduce((a,b)=>!a||(poidsE(e,b)?1:0)>(poidsE(e,a)?1:0)||!!poidsE(e,b)===!!poidsE(e,a)&&forceE(e,b)>forceE(e,a)?b:a,null)
 // une rep faite en en gardant 2 en réserve vaut plus qu'une rep faite à l'échec : on ajoute le RIR prévu, pour ne pas confondre forcer plus et progresser
 const progDeX=x=>typeof PROGRAMMES==='undefined'?null:Object.values(PROGRAMMES).find(g=>g.seances.some(q=>q.planId===x.planId))
-function reserve(x,e){
- if(!Number.isInteger(x.phase)||e.libre||e.muscle==='Gainage')return 0
- const g=progDeX(x),n=g&&String(e.rir??g.effort[x.phase]??'').match(/\d+/g);return n?moy(n.map(Number)):0}
+const sansRir=e=>!!e.libre||e.muscle==='Gainage'
+const rirPrevu=(x,e)=>{const g=Number.isInteger(x.phase)&&progDeX(x);return g?String(e.rir??g.effort[x.phase]??''):''}
+// RIR noté sur la série, sinon celui prévu par le programme, sinon inconnu (null)
+function reserve(x,e,q){if(sansRir(e))return 0;if(rirOK(q.i))return q.i;const n=rirPrevu(x,e).match(/\d+/g);return n?moy(n.map(Number)):null}
+const rirOK=i=>Number.isInteger(i)&&i>=0&&i<=4,rirT=s=>rirOK(s.i)?', RIR '+(s.i===4?'4+':s.i):''
+function choixRir(x,e,s,oc,nom){const p=rirPrevu(x,e),seul=/^[0-4]$/.test(p),v=rirOK(s.i)?s.i:seul?+p:''
+ return '<select class="rir'+(s.ok?' lu':'')+'" aria-label="'+nom+'" onchange="'+oc+'">'+(seul?'':'<option value="">'+(p?esc(p):'–')+'</option>')+[0,1,2,3,4].map(n=>'<option value="'+n+'"'+(n===v?' selected':'')+'>'+(n===4?'4+':n)+'</option>').join('')+'</select>'}
+function noterRir(i,j,v){const s=db.a?.ex[i]?.sets[j];if(!s)return;if(v==='')delete s.i;else s.i=+v;save()}
 const TOL=.035 // environ une rep : une baisse aussi petite peut venir d'un jour de fatigue
 // toutes les séries comptent, de la meilleure à la moins bonne : garder ses reps sur les dernières séries est aussi un progrès, surtout avec des repos courts
-const niveauxS=(x,e,s)=>e.sets.filter(q=>q.ok&&!!poidsE(e,q)===!!poidsE(e,s)&&lestable(e,q.k)===lestable(e,s.k)).map(q=>force({k:poidsE(e,q),r:q.r+reserve(x,e)})).sort((a,b)=>b-a)
-const ecartS=(a,b)=>moy(a.slice(0,b.length).map((h,i)=>Math.log(h/b[i]))) // même nombre de séries des deux côtés
+const niveauxS=(x,e,s)=>{const h=e.sets.filter(q=>q.ok&&!!poidsE(e,q)===!!poidsE(e,s)&&lestable(e,q.k)===lestable(e,s.k)).map(q=>({q,z:reserve(x,e,q)})).reduce((h,{q,z},_,l)=>{const f=z=>force({k:poidsE(e,q),r:q.r+z});h.push(f(z??0));h.brut.push(f(0));h.su=h.su&&z!=null;return h},Object.assign([],{brut:[],su:true}));h.sort((a,b)=>b-a);h.brut.sort((a,b)=>b-a);return h}
+const ecartS=(A,B)=>{const su=A.su&&B.su,a=su?A:A.brut,b=su?B:B.brut;return moy(a.slice(0,b.length).map((h,i)=>Math.log(h/b[i])))} // sans RIR connu des deux côtés, on compare seulement charges et reps ; même nombre de séries des deux côtés
 function serieP(liste){
  const av={},out=[],nb={},fin={};let v=0,total=0,avant=null,deb=0 // deb : niveau atteint au début du cycle en cours
  const L=liste||tous();for(let i=L.length-1;i>=0;i--){const x=L[i],r={x,t:x.end,v,d:null,f:formeP(x),ex:[]};out.push(r)
@@ -120,7 +125,7 @@ const SEUIL=1,etatD=d=>d==null?'attente':d>=SEUIL?'monte':d<=-SEUIL?'baisse':'pl
 const pctR=d=>{const e=etatD(d);return e==='attente'?'–':e==='plat'?'Stable':(d>0?'+':'−')+nf(Math.abs(d),0)+' %'}
 const CLR={monte:'hx',baisse:'bx',plat:'',attente:''}
 const nomPer=()=>plage?(plage.m?'en '+nomM(plage.m).toLowerCase():'du '+dateC(plage.a)+' au '+dateC(plage.b)):({30:'en 1 mois',90:'en 3 mois',365:'en 1 an'})[duree]||'depuis le début'
-const serieT=s=>(s.k?nf(s.k,2)+' kg × ':'')+s.r+(s.k?'':' reps')
+const serieT=s=>(s.k?nf(s.k,2)+' kg × ':'')+s.r+(s.k?'':' reps')+rirT(s)
 /* analyse : une mesure à la fois. Vignettes en haut, grand visuel, une phrase, un graphique, puis les chiffres clés */
 let met='perf'
 const MES={perf:['Performance','var(--a)'],forme:['Forme',BLEU],prot:['Protéines',VIO],ressenti:['Ressenti',OR]}
@@ -142,7 +147,7 @@ function vueCourbes(){
  sems=semaines(l);const F={perf:fichePerf,forme:ficheForme,prot:ficheProt,ressenti:ficheRess},X=Object.fromEntries(Object.keys(F).map(k=>[k,F[k](l)])),x=X[met]
  return per+'<div class="vigs" role="group" aria-label="Mesure">'+Object.entries(MES).map(([k,[t,c]])=>'<button aria-pressed="'+(k===met)+'" style="--c:'+c+'" onclick="choisirMes(\''+k+'\')"><i></i><span>'+t+'<b>'+X[k].court+'</b></span></button>').join('')+'</div>'+
  '<section class="ana" style="--c:'+MES[met][1]+'">'+x.visu+'<h2>'+x.T+'</h2><p class="muted">'+x.s+'</p>'+(x.courbe?'<div class="gra"><p id="sel" class="sel"></p><svg id="fg" role="img" aria-label="'+MES[met][0]+', semaine par semaine"></svg>'+(met==='perf'?'<p class="cmp">Comparer avec</p><div class="avec">'+Object.entries(COMP).map(([k,[t,c]])=>'<button aria-pressed="'+avec.includes(k)+'" style="--c:'+c+'" onclick="basculer(\''+k+'\')"><span><i></i>'+t+'</span><b id="v-'+k+'"></b></button>').join('')+'</div>':'')+'</div>':'')+(x.cles||'')+(x.bas||'')+'</section>'+bandeau()}
-const guidePerf=()=>'<details class="guide"><summary>Comment c’est calculé</summary><p>Chaque exercice est comparé à lui-même. Tu progresses si tu soulèves plus lourd, ou si tu fais plus de reps au même poids. L’app fait ensuite la moyenne de tous tes exercices.</p><p>Exemple : passer de 40 kg × 10 à 42,5 kg × 10 fait +6 %, et de 15 kg × 12 à 15 kg × 13 fait +2 %. Ce n’est donc pas ta force maximale, c’est ce que tu arrives à faire en plus.</p><p>Aux dips et aux tractions, ton poids de corps est ajouté au lest'+(db.prot?.poids?' ('+nf(db.prot.poids)+' kg)':', si tu l’as indiqué dans ton profil')+'.</p><p>Si tu passes d’un cycle mécanique à un cycle métabolique, l’app prend un nouveau repère et continue la même courbe. Tu peux regarder plusieurs cycles d’affilée.</p><p>À partir de +1 %, tu progresses. Entre −1 et +1 %, c’est stable. En dessous de −1 %, tu recules.</p><p>Toutes tes séries comptent, avec le RIR prévu. Une série en plus ou en moins ne change rien, et le déload ne compte pas. C’est le même calcul que pour ton XP.</p><p>Quand tu compares, chaque courbe a sa propre échelle : regarde si elles montent et descendent ensemble.</p><p>Ce chiffre montre ce que tu es capable de faire, pas ton muscle directement. Sur plusieurs mois, compare aussi tes photos.</p></details>'
+const guidePerf=()=>'<details class="guide"><summary>Comment c’est calculé</summary><p>Chaque exercice est comparé à lui-même. Tu progresses si tu soulèves plus lourd, ou si tu fais plus de reps au même poids, sans te rapprocher davantage de l’échec. L’app fait ensuite la moyenne de tous tes exercices.</p><p>Exemple : passer de 40 kg × 10 à 42,5 kg × 10 fait +6 %, et de 15 kg × 12 à 15 kg × 13 fait +2 %. Ce n’est donc pas ta force maximale, c’est ce que tu arrives à faire en plus.</p><p>Le RIR change tout : 42,5 kg × 10 au lieu de 40 kg × 10 fait +6 % si tu restes à RIR 3, mais seulement +1 % si tu passes de RIR 3 à RIR 1. Si tu ne notes pas ton RIR, l’app prend celui prévu par le programme.</p><p>Aux dips et aux tractions, ton poids de corps est ajouté au lest'+(db.prot?.poids?' ('+nf(db.prot.poids)+' kg)':', si tu l’as indiqué dans ton profil')+'.</p><p>Si tu passes d’un cycle mécanique à un cycle métabolique, l’app prend un nouveau repère et continue la même courbe. Tu peux regarder plusieurs cycles d’affilée.</p><p>À partir de +1 %, tu progresses. Entre −1 et +1 %, c’est stable. En dessous de −1 %, tu recules.</p><p>Toutes tes séries comptent. Une série en plus ou en moins ne change rien, et le déload ne compte pas. C’est le même calcul que pour ton XP.</p><p>Quand tu compares, chaque courbe a sa propre échelle : regarde si elles montent et descendent ensemble.</p><p>Ce chiffre montre ce que tu es capable de faire, pas ton muscle directement. Sur plusieurs mois, compare aussi tes photos.</p></details>'
 function fichePerf(l){
  const B=bilan(l),ok=B.e!=='attente',v=ok?pctR(B.d):'–'
  return{court:v,T:B.T,s:B.s,courbe:ok,visu:visuel(jaugeP(ok?B.d:null),v,nomPer(),CLR[B.e],'Performance '+nomPer()+' : '+v),cles:parMuscle(),bas:guidePerf()}}

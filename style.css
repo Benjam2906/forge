@@ -319,3 +319,9 @@ html,body{overscroll-behavior-x:none;touch-action:pan-y}
 
 /* animations */
 button{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .18s,color .18s}button:active{transform:scale(.94)}@media(prefers-reduced-motion:no-preference){.boite.bas[open]{animation:montef .32s cubic-bezier(.2,.85,.25,1)}.boite.bas[open]::backdrop{animation:fonduf .24s ease-out}}@keyframes montef{from{transform:translateY(60%)}}@keyframes fonduf{from{opacity:0}}.eclat{position:fixed;inset:0;width:100%;height:100%;z-index:35;pointer-events:none}
+
+/* RIR par série */
+.avecRir .grid{grid-template-columns:16px .95fr 1.1fr .85fr .85fr 48px;gap:6px}.avecRir .grid small{line-height:1.25;white-space:nowrap;font-size:13px}
+.rir{-webkit-appearance:none;appearance:none;width:100%;min-height:0;height:50px;padding:0 2px;border-radius:12px;border:1px solid transparent;background:#ffffff0f;color:var(--os);font:inherit;font-size:18px;font-weight:650;text-align:center;text-align-last:center;margin:0}.rir option{color:#111;background:#fff}
+.grid.current .rir{height:62px;font-size:21px;background:#ffffff1a}.rir.lu{background:none;color:var(--c,#ff8a50)}
+@media(max-width:360px){.avecRir .grid{grid-template-columns:14px .95fr 1fr .8fr .8fr 42px;gap:4px}.avecRir .grid small{font-size:11.5px}}

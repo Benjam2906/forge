@@ -22,6 +22,7 @@ function verifie(){
  if(db.moi&&!(db.moi.taille>=100&&db.moi.taille<=250))delete db.moi.taille
  if(!nbOK(db.butCardio,2000))db.butCardio=60
  if(typeof db.phys!=='object'||Array.isArray(db.phys)||!db.phys)db.phys={};for(const k of Object.keys(db.phys))if(!physOK(k,db.phys[k]))delete db.phys[k]
+ for(const x of [...(Array.isArray(db.log)?db.log:[]),db.a])for(const e of x?.ex||[])for(const s of e?.sets||[])if(s&&'i' in s&&!rirOK(s.i))delete s.i
  for(const x of Array.isArray(db.log)?db.log:[])if(x&&'forme' in x&&!formeOK(x.forme))delete x.forme
  if(db.suppr)db.suppr=liste(db.suppr);if(db.ordre)db.ordre=liste(db.ordre);if(db.encours&&!ids.includes(db.encours))delete db.encours
  if(db.repos)for(const k of Object.keys(db.repos))if(!nbOK(db.repos[k],3600))delete db.repos[k]}
