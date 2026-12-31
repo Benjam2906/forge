@@ -161,7 +161,7 @@ function fichePerf(l){
 function ficheForme(l){
  const F=l.filter(p=>p.f!=null);if(!F.length)return{court:'–',T:'Rien de noté',s:'Réponds aux trois questions à la fin de ta séance pour suivre ta forme.',visu:visuel(anneauP(0),'–',nomPer(),'','Forme non notée')}
  const m=Math.round(moy(F.map(p=>p.f))),P=[0,1,2].map(i=>Math.round((moy(F.map(p=>p.x.forme[i]))-1)*25))
- return{court:m+' %',T:m>=60?'Tu es en forme':m>=45?'Forme moyenne':'Forme basse',visu:visuel(anneauP(m/100,BLEU),m+' %','en moyenne','','Forme moyenne '+m+' %'),courbe:sems.some(w=>w.forme!=null),cles:'<div class="cles trois choixQ">'+QN.map((n,i)=>'<button aria-pressed="'+(detF===i)+'" onclick="voirQ('+i+')"><span>'+n+'</span><b>'+P[i]+' %</b></button>').join('')+'</div>'}}
+ return{court:m+' %',T:m>=60?'Tu es en forme':m>=45?'Forme moyenne':'Forme basse',visu:visuel(anneauP(m/100,BLEU),m+' %','moyenne de '+F.length+(F.length>1?' séances':' séance'),'','Forme moyenne '+m+' %'),courbe:sems.some(w=>w.forme!=null),cles:'<div class="cles trois choixQ">'+QN.map((n,i)=>'<button aria-pressed="'+(detF===i)+'" onclick="voirQ('+i+')"><span>'+n+'</span><b>'+P[i]+' %</b></button>').join('')+'</div>'}}
 function ficheProt(){
  const G=Object.entries(tousG()).filter(([j])=>dansPer(j)).sort(([a],[b])=>a<b?-1:1),o=butV()
  if(!G.length)return{court:'–',T:'Rien de noté',s:'Ajoute ce que tu manges dans Protéines pour voir ta moyenne ici.',visu:visuel(anneauP(0),'–',nomPer(),'','Protéines non notées'),bas:btn('Noter mes protéines','voirProt()','full')}
