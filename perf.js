@@ -28,3 +28,22 @@ window.fetePerf=function(d,xp,suite){
   etincelles(q('canvas'),q('.haltere'),[22,50,95,170][n-1],.55+n*.17);if(n>3)setTimeout(()=>{if(fini)return;const c=document.createElement('canvas');q('canvas').after(c);etincelles(c,q('.haltere'),130,1)},650)},C)
  a(q('h2'),[{opacity:0,transform:'translateY(22px)'},{opacity:1,transform:'none'}],{duration:440,delay:C+130});a(q('small'),[{opacity:0},{opacity:1}],{duration:380,delay:C+330})}
 })()
+/* semaine en baisse nette : une seule piste, lue dans les mêmes données que les courbes, et rien si rien ne ressort */
+;(()=>{
+const OU={Pecs:'aux pecs',Dos:'au dos','Épaules':'aux épaules',Bras:'aux bras',Jambes:'aux jambes',Abdos:'aux abdos'}
+window.pisteSemaine=function(k,t=Date.now()){
+ if(pctSemaine(k,t)>-.5)return null // en dessous, c'est la marge d'erreur
+ const a=debutS(k),z=Math.min(t,debutS(plusJ(k,7))-1),C=[],F=(u,v)=>db.log.filter(x=>x.end>=u&&x.end<=v&&formeOK(x.forme)),S=F(a,z),H=F(debutS(plusJ(k,-28)),a-1)
+ // énergie, sommeil, moral : moyenne de la semaine contre les 4 semaines d'avant
+ if(S.length>1&&H.length>2)QN.forEach((n,i)=>{const m=l=>(moy(l.map(x=>x.forme[i]))-1)*25,s=m(S),h=m(H);if(h-s>=12.5)C.push({f:(h-s)/12.5,m:'forme',i,c:BLEU,txt:n+' : '+Math.round(s)+' %, contre '+Math.round(h)+' % d’habitude'})})
+ // protéines : jours notés, sans compter la journée pas encore finie
+ const J=Array.from({length:7},(_,i)=>plusJ(k,i)).filter(j=>j<jIso(t)||j===jIso(t)&&t>=debutS(plusJ(j,1))-1).filter(j=>somme(db,j)>0),o=but()
+ if(o&&J.length>2){const g=Math.round(moy(J.map(j=>somme(db,j))));if(g<=o*.85)C.push({f:(o-g)/o/.15,m:'prot',c:VIO,txt:'Protéines : '+nf(g,0)+' g par jour, objectif '+nf(o,0)+' g'})}
+ if(C.length)return C.sort((x,y)=>y.f-x.f)[0]
+ // sinon, le muscle qui explique l'essentiel de la baisse
+ const G={};let T=0;for(const p of serieP(db.log.filter(x=>x.end<=t)))if(p.t>=a)for(const q of p.ex){T+=q.g;G[q.m]=(G[q.m]||0)+q.g}
+ const[n,g]=Object.entries(G).sort((x,y)=>x[1]-y[1])[0]||[];return T<0&&OU[n]&&g<=T*.6?{m:'perf',n,c:'var(--a)',txt:'Baisse surtout '+OU[n]}:null}
+window.lignePiste=function(k,t){const p=pisteSemaine(k,t);return p?'<button class="piste" style="--c:'+p.c+'" onclick="voirPiste(\''+p.m+'\','+(p.i??'null')+',\''+(p.n||'')+'\')"><i></i><span>'+p.txt+'</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>':''}
+// ouvre la courbe en question dans Analyse, moyenne par semaine
+window.voirPiste=function(m,i,n){fermer();if(!db.sansDemo){db.sansDemo=true;save()}plage=null;duree=30;met=m;detF=i;parSem=true;vueP='courbes';go('stats');if(n)voirMus(n);else requestAnimationFrame(()=>document.querySelector('.gra')?.scrollIntoView({block:'center'}))}
+})()

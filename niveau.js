@@ -47,7 +47,7 @@ const lu=()=>{try{return localStorage.forgeBilan||''}catch{return ''}},garde=k=>
 window.bilanSemaine=function(k,muet){
  const t=debutS(plusJ(k,7)),a=progression(db,t-1),b=progression(db,t),L=[['Performance',b.force-a.force],['Protéines',b.prot-a.prot]].filter(l=>l[1]);if(!L.length)return false
  const T=L.reduce((s,l)=>s+l[1],0),d=pctSemaine(k,t-1)
- feuille('<h2>Bilan de la semaine</h2><div class="tot '+(T>0?'hx':T<0?'bx':'')+'" style="font-size:44px;font-weight:700;letter-spacing:-.03em;margin:8px 0 12px">'+signe(T)+' XP</div>'+L.map(([n,x])=>'<div class="lxp"><span>'+n+(n==='Performance'?'<small>'+pct1(d)+' sur la semaine</small>':'')+'</span><b class="'+(x>0?'hx':'bx')+'">'+signe(x)+' XP</b></div>').join('')+btn('Continuer','fermer()','cta'))
+ feuille('<h2>Bilan de la semaine</h2><div class="tot '+(T>0?'hx':T<0?'bx':'')+'" style="font-size:44px;font-weight:700;letter-spacing:-.03em;margin:8px 0 12px">'+signe(T)+' XP</div>'+L.map(([n,x])=>'<div class="lxp"><span>'+n+(n==='Performance'?'<small>'+pct1(d)+' sur la semaine</small>':'')+'</span><b class="'+(x>0?'hx':'bx')+'">'+signe(x)+' XP</b></div>'+(n==='Performance'&&x<0?lignePiste(k,t-1):'')).join('')+btn('Continuer','fermer()','cta'))
  if(T>0&&!muet)jouer('xp');return true}
 window.bilanAttendu=()=>{const k=plusJ(cleS(),-7),v=lu();return page==='home'&&!db.a&&!!v&&v<k&&db.log.some(x=>cleS(x.end)===k)}
 function voir(){if(page!=='home'||db.a||!db.log.length||document.querySelector('dialog[open]'))return
