@@ -19,6 +19,7 @@ function verifie(){
  db.cardio=(Array.isArray(db.cardio)?db.cardio:[]).filter(c=>c&&/^c[a-z0-9-]+$/i.test(c.id)&&jOK(c.j)&&nbOK(c.min,600)&&typeof c.type==='string').map(c=>({...c,km:nbOK(c.km,1000)&&c.km?c.km:null,fait:!!c.fait}))
  for(const j of Object.keys(db.prot.j)){const d=db.prot.j[j];if(!jOK(j)||!d||!Array.isArray(d.l)){delete db.prot.j[j];continue}d.l=d.l.filter(x=>x&&nbOK(x.g,1000));if(!nbOK(d.o,1000))delete d.o}
  db.prot.f=(Array.isArray(db.prot.f)?db.prot.f:[]).filter(x=>x&&nbOK(x.g,1000));db.prot.non=(Array.isArray(db.prot.non)?db.prot.non:[]).filter(n=>typeof n==='string');if(!nbOK(db.prot.o,1000))delete db.prot.o;if(!nbOK(db.prot.poids,500))db.prot.poids=null
+ if(db.moi&&!(db.moi.taille>=100&&db.moi.taille<=250))delete db.moi.taille
  if(!nbOK(db.butCardio,2000))db.butCardio=60
  if(typeof db.phys!=='object'||Array.isArray(db.phys)||!db.phys)db.phys={};for(const k of Object.keys(db.phys))if(!physOK(k,db.phys[k]))delete db.phys[k]
  for(const x of Array.isArray(db.log)?db.log:[])if(x&&'forme' in x&&!formeOK(x.forme))delete x.forme
@@ -59,13 +60,17 @@ function blocXP(){
  const B=calcul(db),P=B.P,l=(t,s,v)=>'<div class="lxp"><span>'+t+'<small>'+s+'</small></span><b class="'+(v>0?'hx':v<0?'bx':'')+'">'+signe(v)+' XP</b></div>'
  return '<section class="card"><h2>Ton XP : '+(B.total<0?'−':'')+nf(Math.abs(B.total),0)+'</h2>'+l('Performance',P.compare?'Charges et reps, depuis ta première séance':'Refais une séance pour avoir une comparaison',P.force)+l('Ressenti physique','Ta réponse de chaque semaine',P.ressenti)+l('Séances','Séances faites et semaines complètes',P.seances+P.semaines)+(P.manques?l('Séances sautées','Ou rattrapées en retard',P.manques):'')+l('Protéines','+'+BAR.prot+' XP par journée réussie',P.prot)+(P.attente?l('En attente','Bonus gardés jusqu’à ta prochaine hausse de performance de 1 %',-P.attente):'')+'</section>'}
 function feuilleProfil(){photoN=db.moi.photo||null
- feuille('<h2>Mon profil</h2><div class="edp"><span id="ptet">'+tet()+'</span><div><label class="btnf">Choisir une photo<input type="file" accept="image/*" class="sr" onchange="lirePhoto(this.files[0])"></label><button class="ghost" id="poter" onclick="photoN=null;majTet()">Remettre la statue</button></div></div><label>Ton nom<input id="mnom" maxlength="20" autocomplete="given-name" value="'+esc(db.moi.nom||'')+'"></label>'+blocXP()+btn('Enregistrer','garderProfil()','cta')+btn(pauseEnCours()?'Arrêter la pause':'Mettre en pause',pauseEnCours()?'finPause();fermer()':'feuillePause()','full')+btn('Annuler','fermer()','full'));majTet()}
+ feuille('<h2>Mon profil</h2><div class="edp"><span id="ptet">'+tet()+'</span><div><label class="btnf">Choisir une photo<input type="file" accept="image/*" class="sr" onchange="lirePhoto(this.files[0])"></label><button class="ghost" id="poter" onclick="photoN=null;majTet()">Remettre la statue</button></div></div><label>Ton nom<input id="mnom" maxlength="20" autocomplete="given-name" value="'+esc(db.moi.nom||'')+'"></label><div class="deux"><label>Poids en kg<input id="mpoids" inputmode="decimal" maxlength="6" value="'+(db.prot.poids?nf(db.prot.poids):'')+'"></label><label>Taille en cm<input id="mtaille" inputmode="decimal" maxlength="6" value="'+(db.moi.taille?nf(db.moi.taille):'')+'"></label></div><p class="muted">Ton poids sert aussi pour ton objectif de protéines et pour calculer tes dips et tes tractions.</p>'+blocXP()+btn('Enregistrer','garderProfil()','cta')+btn(pauseEnCours()?'Arrêter la pause':'Mettre en pause',pauseEnCours()?'finPause();fermer()':'feuillePause()','full')+btn('Annuler','fermer()','full'));majTet()}
 function majTet(){document.querySelector('#ptet').innerHTML=tet(photoN);document.querySelector('#poter').hidden=!photoN}
 async function lirePhoto(f){if(!f)return
  try{const b=await createImageBitmap(f),c=Math.min(b.width,b.height),k=document.createElement('canvas');k.width=k.height=256
   k.getContext('2d').drawImage(b,(b.width-c)/2,(b.height-c)*.3,c,c,0,0,256,256);photoN=k.toDataURL('image/jpeg',.82);if(document.querySelector('#ptet'))majTet()}
  catch{avertir('Cette image ne s’ouvre pas. Essaie avec une photo JPEG ou PNG.')}}
-function garderProfil(){db.moi={nom:val('mnom').trim(),photo:photoN};save();fermer();draw()}
+function garderProfil(){
+ const p=lireNb(val('mpoids'));let t=lireNb(val('mtaille'));if(t&&t<3)t*=100;t=Math.round(t)
+ if(val('mpoids').trim()&&(p<30||p>300))return avertir('Indique un poids entre 30 et 300 kg.')
+ if(val('mtaille').trim()&&(t<100||t>250))return avertir('Indique une taille entre 100 et 250 cm.')
+ db.prot.poids=p||null;db.moi={nom:val('mnom').trim(),photo:photoN,...(t?{taille:t}:{})};save();fermer();draw()}
 
 /* feuilles */
 function feuille(h){fermer();const d=document.createElement('dialog');d.className='boite bas';d.id='feuille';d.innerHTML=h;document.body.append(d);d.onclick=e=>{if(e.target===d)fermer()};d.onclose=()=>d.remove();d.showModal()}
