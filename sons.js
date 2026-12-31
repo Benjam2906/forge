@@ -29,6 +29,6 @@ window.jouer=function(n){if(db.sansSons)return
 const plus=plusXP;plusXP=function(t){plus(t);if(!/valid/.test(t))jouer(/atteint/.test(t)?'xp':'tic')}
 // fin de séance : une fois par séance, plus fort si niveau gagné, semaine complète ou record
 let av='',vu=0;const trace=draw;draw=function(){const p=av;trace();if(window.forgeGlisse)return;av=page
- if(page!=='gain'||p==='gain')return;const x=db.log[0];if(!x||vu===x.start||Date.now()-x.end>36e5)return;vu=x.start
+ if(page!=='gain'||p==='gain')return;const x=db.log[0],jouer=n=>document.querySelector('#perf')||window.jouer(n);if(!x||vu===x.start||Date.now()-x.end>36e5)return;vu=x.start
  const m=document.querySelector('body>main'),t=m.textContent;if(/Niveau \d+ atteint/.test(t))return;if(/Semaine complète|, record/.test(t))setTimeout(jouer,350,'grand');else if(m.querySelector('.fin .tot.hx'))setTimeout(jouer,350,'xp')}
 })()
