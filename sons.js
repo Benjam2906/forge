@@ -26,7 +26,7 @@ window.jouer=function(n){if(db.sansSons)return
  try{if(navigator.audioSession&&!db.a?.until)navigator.audioSession.type='ambient' // se mélange à la musique au lieu de la couper
   reveil();const c=son,va=()=>SONS[n](c,c.currentTime+.02);window.dernierSon=n
   if(c.state==='running')va();else{let fait=0;c.resume().then(()=>{if(!fait++)va()}).catch(()=>{});setTimeout(()=>fait++,600)}}catch{}}
-const plus=plusXP;plusXP=function(t){plus(t);jouer(/atteint/.test(t)?'xp':/valid/.test(t)?'serie':'tic')}
+const plus=plusXP;plusXP=function(t){plus(t);if(!/valid/.test(t))jouer(/atteint/.test(t)?'xp':'tic')}
 // fin de séance : une fois par séance, plus fort si niveau gagné, semaine complète ou record
 let av='',vu=0;const trace=draw;draw=function(){const p=av;trace();if(window.forgeGlisse)return;av=page
  if(page!=='gain'||p==='gain')return;const x=db.log[0];if(!x||vu===x.start||Date.now()-x.end>36e5)return;vu=x.start
