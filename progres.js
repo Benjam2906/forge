@@ -61,8 +61,8 @@ const rirPrevu=(x,e)=>{const g=Number.isInteger(x.phase)&&progDeX(x);return g?St
 function reserve(x,e,q){if(sansRir(e))return 0;if(rirOK(q.i))return q.i;const n=rirPrevu(x,e).match(/\d+/g);return n?moy(n.map(Number)):null}
 const rirOK=i=>Number.isInteger(i)&&i>=0&&i<=4,rirT=s=>rirOK(s.i)?', RIR '+(s.i===4?'4+':s.i):''
 function choixRir(x,e,s,oc,nom){const p=rirPrevu(x,e),seul=/^[0-4]$/.test(p),v=rirOK(s.i)?s.i:seul?+p:''
- return '<select class="rir'+(s.ok?' lu':'')+'" aria-label="'+nom+'" onchange="'+oc+'">'+(seul?'':'<option value="">'+(p?esc(p):'–')+'</option>')+[0,1,2,3,4].map(n=>'<option value="'+n+'"'+(n===v?' selected':'')+'>'+(n===4?'4+':n)+'</option>').join('')+'</select>'}
-function noterRir(i,j,v){const s=db.a?.ex[i]?.sets[j];if(!s)return;if(v==='')delete s.i;else s.i=+v;save()}
+ return '<select class="rir'+(s.ok?' lu':rirOK(s.i)?'':' propose')+'" aria-label="'+nom+'" onchange="'+oc+'">'+(seul?'':'<option value="">'+(p?esc(p):'–')+'</option>')+[0,1,2,3,4].map(n=>'<option value="'+n+'"'+(n===v?' selected':'')+'>'+(n===4?'4+':n)+'</option>').join('')+'</select>'}
+function noterRir(i,j,v){const s=db.a?.ex[i]?.sets[j];if(!s)return;if(v==='')delete s.i;else s.i=+v;save();document.activeElement?.classList.remove('propose')}
 const TOL=.035 // environ une rep : une baisse aussi petite peut venir d'un jour de fatigue
 // toutes les séries comptent, de la meilleure à la moins bonne : garder ses reps sur les dernières séries est aussi un progrès, surtout avec des repos courts
 const niveauxS=(x,e,s)=>{const h=e.sets.filter(q=>q.ok&&!!poidsE(e,q)===!!poidsE(e,s)&&lestable(e,q.k)===lestable(e,s.k)).map(q=>({q,z:reserve(x,e,q)})).reduce((h,{q,z},_,l)=>{const f=z=>force({k:poidsE(e,q),r:q.r+z});h.push(f(z??0));h.brut.push(f(0));h.su=h.su&&z!=null;return h},Object.assign([],{brut:[],su:true}));h.sort((a,b)=>b-a);h.brut.sort((a,b)=>b-a);return h}

@@ -330,6 +330,5 @@ button{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .18s,
 .avantMemo{margin:4px 0 14px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.avantMemo p{margin:0;color:var(--a);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.avantMemo .ghost{padding:0;min-height:44px;color:var(--os);font-size:15px}
 .memoL{border-top:1px solid var(--trait);padding:12px 0;overflow-wrap:anywhere}.memoL b{color:var(--a)}.memoL p{margin:3px 0 0;white-space:pre-wrap;line-height:1.4}
 
-/* objectif de la séance */
-.but{display:flex;width:100%;gap:10px;align-items:center;justify-content:space-between;text-align:left;padding:10px 0;min-height:44px;background:none;color:var(--a);font-size:16px;font-weight:600;line-height:1.35}.but span{min-width:0}.but small{display:block;color:var(--os);font-size:15px;font-weight:500;margin-top:2px}
-.but:after{content:'';flex:none;width:7px;height:7px;border:solid var(--doux);border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:6px}#feuille h3{font-size:17px;margin:18px 0 2px}
+/* objectif de la séance : valeurs proposées en discret tant qu'on n'y a pas touché */
+.grid .propose{color:#8b8b93;font-weight:500}.guide .but{width:100%;margin:14px 0 16px;font-size:15px}#feuille h3{font-size:17px;margin:18px 0 2px}
