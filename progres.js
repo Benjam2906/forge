@@ -108,6 +108,14 @@ function feuillePeriode(){
 function voirDates(){let a=val('pa'),b=val('pb');if(!jOK(a)||!jOK(b))return avertir('Choisis les deux dates.');if(a>b)[a,b]=[b,a];plage={a,b};fermer();draw();scrollTo(0,0)}
 function fenetre(){const S=serieP(),[t0,t1]=bornes(),l=S.filter(p=>p.t>=t0&&p.t<=t1),b=S.filter(p=>p.t<t0).at(-1)?.v??l[0]?.v??0
  return l.map(p=>({...p,y:(Math.exp(p.v-b)-1)*100}))}
+// jusqu'à un mois : un point par séance (ou par jour) ; au-delà : la moyenne de la semaine
+const courte=()=>plage?(debutJ(plage.b)-debutJ(plage.a))/JOUR<=31:duree===30
+const QN=['Énergie','Sommeil','Moral'];let detF=null
+function voirQ(i){detF=detF===i?null:i;const y=scrollY;draw();scrollTo(0,y)}
+function pointsF(l,jour){
+ const v=p=>detF==null?p.f:(p.x.forme[detF]-1)*25,F=l.filter(p=>p.f!=null);if(jour)return F.map(p=>({t:p.t,y:v(p)}))
+ const M=new Map();for(const p of F){const k=cleS(p.t);if(!M.has(k))M.set(k,[]);M.get(k).push(v(p))}
+ return[...M].map(([k,a])=>({k,t:+jDate(k),y:moy(a)}))}
 /* une seule question : est-ce que je progresse ? */
 let sems=[],courts={}
 // un point par semaine : performance, forme, protéines, et ressenti cumulé
@@ -125,7 +133,7 @@ const serieT=s=>(s.k?nf(s.k,2)+' kg × ':'')+s.r+(s.k?'':' reps')+rirT(s)
 /* analyse : une mesure à la fois. Vignettes en haut, grand visuel, une phrase, un graphique, puis les chiffres clés */
 let met='perf'
 const MES={perf:['Performance','var(--a)'],forme:['Forme',BLEU],prot:['Protéines',VIO],ressenti:['Ressenti',OR]}
-function choisirMes(k){met=k;const x=$('.vigs')?.scrollLeft||0;draw();const v=$('.vigs');if(v){v.scrollLeft=x;v.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})}}
+function choisirMes(k){if(k!==met)detF=null;met=k;const x=$('.vigs')?.scrollLeft||0;draw();const v=$('.vigs');if(v){v.scrollLeft=x;v.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})}}
 const polaire=(a,r=88)=>[(100+r*Math.sin(a*Math.PI/180)).toFixed(2),(100-r*Math.cos(a*Math.PI/180)).toFixed(2)]
 const arc=(a,b)=>{if(b<a)[a,b]=[b,a];return 'M'+polaire(a).join(' ')+'A88 88 0 '+(b-a>180?1:0)+' 1 '+polaire(b).join(' ')}
 // jauge ouverte en bas : le milieu, c'est 0 % ; à droite tu progresses, à gauche tu recules
@@ -150,7 +158,7 @@ function fichePerf(l){
 function ficheForme(l){
  const F=l.filter(p=>p.f!=null);if(!F.length)return{court:'–',T:'Rien de noté',s:'Réponds aux trois questions à la fin de ta séance pour suivre ta forme.',visu:visuel(anneauP(0),'–',nomPer(),'','Forme non notée')}
  const m=Math.round(moy(F.map(p=>p.f))),P=[0,1,2].map(i=>Math.round((moy(F.map(p=>p.x.forme[i]))-1)*25))
- return{court:m+' %',T:m>=60?'Tu es en forme':m>=45?'Forme moyenne':'Forme basse',visu:visuel(anneauP(m/100,BLEU),m+' %','en moyenne','','Forme moyenne '+m+' %'),courbe:sems.some(w=>w.forme!=null),cles:cles([['Énergie',P[0]+' %'],['Sommeil',P[1]+' %'],['Moral',P[2]+' %']])}}
+ return{court:m+' %',T:m>=60?'Tu es en forme':m>=45?'Forme moyenne':'Forme basse',visu:visuel(anneauP(m/100,BLEU),m+' %','en moyenne','','Forme moyenne '+m+' %'),courbe:sems.some(w=>w.forme!=null),cles:'<div class="cles trois choixQ">'+QN.map((n,i)=>'<button aria-pressed="'+(detF===i)+'" onclick="voirQ('+i+')"><span>'+n+'</span><b>'+P[i]+' %</b></button>').join('')+'</div>'}}
 function ficheProt(){
  const G=Object.entries(tousG()).filter(([j])=>dansPer(j)).sort(([a],[b])=>a<b?-1:1),o=butV()
  if(!G.length)return{court:'–',T:'Rien de noté',s:'Ajoute ce que tu manges dans Protéines pour voir ta moyenne ici.',visu:visuel(anneauP(0),'–',nomPer(),'','Protéines non notées'),bas:btn('Noter mes protéines','voirProt()','full')}
@@ -182,41 +190,37 @@ function ligneG(g,pts,H,lire,plus=[],o={}){
  // on touche : la semaine s'affiche ; quelques secondes après avoir lâché, tout revient
  const bouge=e=>{clearTimeout(fin);const x=e.clientX-g.getBoundingClientRect().left;let k=0;pts.forEach((p,i)=>{if(Math.abs(X(p.t)-x)<Math.abs(X(pts[k].t)-x))k=i});pose(k,true)},lache=()=>{clearTimeout(fin);fin=setTimeout(()=>{if(g.isConnected)pose(pts.length-1,false)},3500)}
  g.onpointerdown=bouge;g.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)bouge(e)};g.onpointerup=g.onpointercancel=g.onpointerleave=lache}
-const marque=(x,y,v,c,z=1)=>v==null?'':'<path d="'+(v>0?'M'+(x-5*z)+' '+(y+4*z)+'L'+x+' '+(y-5*z)+'L'+(x+5*z)+' '+(y+4*z)+'Z':v<0?'M'+(x-5*z)+' '+(y-4*z)+'L'+x+' '+(y+5*z)+'L'+(x+5*z)+' '+(y-4*z)+'Z':'M'+(x-4*z)+' '+(y-1.5)+'h'+8*z+'v3h'+-8*z+'Z')+'" fill="'+(v>0?c:v<0?'#f08a72':'#8b8b93')+'"/>'
 // lecture au doigt : l'indice de la semaine la plus proche, puis retour au repos
 function lecture(g,xs,pose){let fin=null;const bouge=e=>{clearTimeout(fin);const x=e.clientX-g.getBoundingClientRect().left;let k=0;xs.forEach((v,i)=>{if(Math.abs(v-x)<Math.abs(xs[k]-x))k=i});pose(k)},lache=()=>{clearTimeout(fin);fin=setTimeout(()=>{if(g.isConnected)pose(-1)},3500)}
  g.onpointerdown=bouge;g.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)bouge(e)};g.onpointerup=g.onpointercancel=g.onpointerleave=lache;pose(-1)}
 // performance en grand, puis forme, protéines et ressenti dessous : même axe de temps, chacun sa ligne
 function pile(g,P,dire){
- const W=g.clientWidth,D=W-46,t0=P[0].t,t1=P.at(-1).t,X=t=>t1===t0?D/2:8+(t-t0)/(t1-t0)*(D-16),bas=146,LG=[['forme','Forme',BLEU],['prot','Protéines',VIO],['rs','Ressenti',OR]],H=184+LG.length*64
+ const W=g.clientWidth,D=W-46,t0=P[0].t,t1=P.at(-1).t,X=t=>t1===t0?D/2:8+(t-t0)/(t1-t0)*(D-16),bas=146,LG=[['forme','Forme',BLEU],['prot','Protéines',VIO],['ressenti','Ressenti',OR]],H=184+LG.length*64
  let a=Math.min(0,...P.map(p=>p.y)),b=Math.max(0,...P.map(p=>p.y));const pas=[1,2,5,10,20,25,50,100,200].find(p=>Math.ceil(b/p)-Math.floor(a/p)<=3)||500;a=Math.floor(a/pas)*pas;b=Math.max(Math.ceil(b/pas)*pas,a+pas*2)
  const Y=v=>10+(bas-10)*(1-(v-a)/(b-a)),pt=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' %',tr=(q,f,c,w)=>q.length>1?'<path d="M'+q.map(f).join('L')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>':''
  let h='';for(let v=a;v<=b;v+=pas)h+='<path d="M0 '+Y(v)+'H'+D+'" stroke="#ffffff'+(v?'14':'33')+'"/><text x="'+W+'" y="'+(Y(v)+4)+'" text-anchor="end">'+pt(v)+'</text>'
  h+=tr(P,p=>X(p.t).toFixed(1)+' '+Y(p.y).toFixed(1),'var(--a)',3)+'<text x="0" y="'+(bas+22)+'">'+shortDay(new Date(t0))+'</text>'+(t1>t0?'<text x="'+D+'" y="'+(bas+22)+'" text-anchor="end">'+shortDay(new Date(t1))+'</text>':'')
- const L=LG.map(([k,n,c],i)=>{const y=196+i*64,q=P.filter(p=>p[k]!=null),vs=q.map(p=>p[k]),o=k==='prot'?butV():0;let m=Math.min(...vs,o||1e9),z=Math.max(...vs,o||-1e9);const e=Math.max(0,(k==='prot'?40:30)-(z-m))/2;m-=e;z+=e
+ const L=LG.map(([k,n,c],i)=>{const y=196+i*64,q=P.filter(p=>p[k]!=null),vs=q.map(p=>p[k]),o=k==='prot'?butV():0;let m=Math.min(...vs,o||1e9),z=Math.max(...vs,o||-1e9);const e=Math.max(0,({prot:40,forme:30,ressenti:2})[k]-(z-m))/2;m-=e;z+=e
   const yv=v=>y+44-(v-m)/(z-m||1)*24
   h+='<path d="M0 '+(y-13)+'H'+W+'" stroke="#ffffff14"/><circle cx="5" cy="'+(y+3)+'" r="5" fill="'+c+'"/><text class="nl" x="17" y="'+(y+8)+'">'+n+'</text><text class="vl" x="'+W+'" y="'+(y+8)+'" text-anchor="end"></text>'
-  if(k==='rs')h+=q.map(p=>marque(X(p.t),y+31,p.rs,c,P.length>26?.6:1)).join('')
-  else h+=(o&&vs.length?'<path d="M0 '+yv(o)+'H'+D+'" stroke="'+c+'" stroke-opacity=".5" stroke-dasharray="3 5"/>':'')+(q.length>1?tr(q,p=>X(p.t).toFixed(1)+' '+yv(p[k]).toFixed(1),c,2):q.map(p=>'<circle cx="'+X(p.t)+'" cy="'+yv(p[k])+'" r="3.5" fill="'+c+'"/>').join(''))
+  h+=(o&&vs.length?'<path d="M0 '+yv(o)+'H'+D+'" stroke="'+c+'" stroke-opacity=".5" stroke-dasharray="3 5"/>':'')+(q.length>1?tr(q,p=>X(p.t).toFixed(1)+' '+yv(p[k]).toFixed(1),c,2):q.map(p=>'<circle cx="'+X(p.t)+'" cy="'+yv(p[k])+'" r="3.5" fill="'+c+'"/>').join(''))
   return{k,c,yv,y}})
  g.setAttribute('viewBox','0 0 '+W+' '+H);g.style.height=H+'px'
  g.innerHTML='<path id="fil" stroke="#f4f3f1" stroke-opacity=".4" d=""/>'+h+'<circle class="pp" r="6" fill="var(--a)" stroke="#141416" stroke-width="2.5"/>'+L.map(l=>'<circle class="pt" r="4.5" fill="'+l.c+'" stroke="#141416" stroke-width="2"/>').join('')
  const fil=g.querySelector('#fil'),pp=g.querySelector('.pp'),cs=g.querySelectorAll('.pt'),vl=g.querySelectorAll('.vl')
  lecture(g,P.map(p=>X(p.t)),i=>{const on=i>=0,p=P[on?i:P.length-1];pp.setAttribute('cx',X(p.t));pp.setAttribute('cy',Y(p.y));fil.setAttribute('d',on?'M'+X(p.t)+' 4V'+(H-4):'')
-  L.forEach((l,n)=>{const v=p[l.k],m=on&&v!=null&&l.k!=='rs';cs[n].style.display=m?'':'none';if(m){cs[n].setAttribute('cx',X(p.t));cs[n].setAttribute('cy',l.yv(v))}
-   const c=courts[l.k==='rs'?'ressenti':l.k].court;vl[n].textContent=on?valC(l.k,v):c==='–'?'non noté':l.k==='rs'?c:'moy. '+c})
+  L.forEach((l,n)=>{const v=p[l.k],m=on&&v!=null;cs[n].style.display=m?'':'none';if(m){cs[n].setAttribute('cx',X(p.t));cs[n].setAttribute('cy',l.yv(v))}
+   const R=l.k==='ressenti',c=courts[l.k].court;vl[n].textContent=on?valC(l.k,R?p.rs:v):c==='–'?'non noté':R?c:'moy. '+c})
   dire(p,on)})}
 function tracerForce(){
  const g=$('#fg');if(!g||!sems.length)return
  const sel=$('#sel'),a=new Date(sems[0].t),z=new Date(sems.at(-1).t),repos=sems.length>1?shortDay(a)+' – '+shortDay(z):'Semaine du '+shortDay(a),sm=p=>p.k?'Semaine du '+shortDay(new Date(p.t))+' : ':'Départ : '
- if(met==='ressenti'){ // une flèche par semaine
-  const P=sems.filter(w=>w.rs!=null),W=g.clientWidth,H=74;if(!P.length)return;const t0=P[0].t,t1=P.at(-1).t,X=t=>t1===t0?W/2:12+(t-t0)/(t1-t0)*(W-24)
-  g.setAttribute('viewBox','0 0 '+W+' '+H);g.style.height=H+'px';g.innerHTML='<path id="fil" stroke="#f4f3f1" stroke-opacity=".4" d=""/>'+P.map(p=>marque(X(p.t),26,p.rs,OR,P.length>26?.7:1.5)).join('')+'<text x="0" y="'+(H-3)+'">'+shortDay(new Date(t0))+'</text>'+(t1>t0?'<text x="'+W+'" y="'+(H-3)+'" text-anchor="end">'+shortDay(new Date(t1))+'</text>':'')
-  return lecture(g,P.map(p=>X(p.t)),i=>{g.querySelector('#fil').setAttribute('d',i<0?'':'M'+X(P[i].t)+' 0V50');sel.textContent=i<0?repos:sm(P[i])+RP[3+P[i].rs].toLowerCase()})}
  if(met!=='perf'){
-  const P=sems.filter(w=>w[met]!=null).map(w=>({...w,y:w[met]})),o=butV();if(!P.length)return
-  const O={forme:{a:0,b:100,f:v=>v+' %'},prot:{a:Math.min(...P.map(p=>p.y),o||1e9)-10,b:Math.max(...P.map(p=>p.y),o||0)+10,f:v=>v+' g',ref:o}}[met]
-  return ligneG(g,P,180,(p,doigt)=>{sel.textContent=doigt?sm(p)+valC(met,p.y):repos},[],{...O,c:MES[met][1]})}
+  const jour=courte()&&met!=='ressenti',o=butV(),nom=met==='forme'&&detF!=null?QN[detF]+', ':''
+  const P=met==='forme'?pointsF(tracé,jour):jour?Object.entries(tousG()).filter(([j])=>dansPer(j)).sort(([a],[b])=>a<b?-1:1).map(([j,v])=>({t:+jDate(j),y:v,j})):sems.filter(w=>w[met]!=null).map(w=>({...w,y:w[met]}));if(!P.length)return
+  const O={forme:{a:0,b:100,f:v=>v+' %'},prot:{a:Math.max(0,Math.min(...P.map(p=>p.y),o||1e9)-10),b:Math.max(...P.map(p=>p.y),o||0)+10,f:v=>v+' g',ref:o},ressenti:{a:Math.min(0,...P.map(p=>p.y)),b:Math.max(2,...P.map(p=>p.y)),f:()=>''}}[met]
+  const du=P.length>1?shortDay(new Date(P[0].t))+' – '+shortDay(new Date(P.at(-1).t)):shortDay(new Date(P[0].t))
+  return ligneG(g,P,180,(p,doigt)=>{sel.textContent=nom+(doigt?(jour?shortDay(new Date(p.t))+' : ':'semaine du '+shortDay(new Date(p.t))+' : ')+(met==='ressenti'?(p.rs==null?'non noté':RP[3+p.rs].toLowerCase()):valC(met,p.y)):du);sel.textContent=sel.textContent.replace(/^./,c=>c.toUpperCase())},[],{...O,c:MES[met][1]})}
  const b=tracé[0].v-Math.log(1+tracé[0].y/100),P=sems.map(w=>({...w,y:(Math.exp(w.v-b)-1)*100}))
  if(Math.abs(P[0].y)>.05)P.unshift({t:P[0].t-7*JOUR,y:0})
  pile(g,P,(p,on)=>{const v=Math.round(p.y);sel.textContent=on?sm(p)+(v>0?'+':v<0?'−':'')+Math.abs(v)+' %':repos})}

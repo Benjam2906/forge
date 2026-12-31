@@ -59,6 +59,7 @@ const dessine=draw
 draw=function(){const av=avant,glisse=window.forgeGlisse,m=pret&&!glisse?mesures():[];dessine();if(!pret)return;if(glisse){avant=cle();return}if(cle()===av)suit(m);else{entrer();const n=document.querySelector('body>nav .on svg,body>nav [aria-current] svg');if(n)bouge(n,[{transform:'scale(.5)'},{transform:'scale(1.35)'},{transform:'none'}],{duration:480})}}
 /* changer de mesure, de période ou de courbe : seul le contenu concerné bouge */
 const mesure=choisirMes;choisirMes=function(k){const m=met;mesure(k);if(m===k)return;const a=document.querySelector('.ana');remplir(a);tracer(a.querySelector('#fg'));a.querySelectorAll('.tetp b').forEach(e=>compter(e,500));bouge(a,[{opacity:.2,transform:'translateX(40px)'},{opacity:1,transform:'none'}],{duration:420})}
+const questionA=voirQ;voirQ=function(i){questionA(i);tracer(document.querySelector('.ana #fg'))}
 const periodeA=raccourci;raccourci=function(j){periodeA(j);const a=document.querySelector('.ana');if(a){remplir(a);tracer(a.querySelector('#fg'));a.querySelectorAll('.tetp b').forEach(e=>compter(e,500))}}
 /* série validée : la ligne s'allume et la coche rebondit */
 const valide=toggle;toggle=function(i,j){const a=db.a?.ex[i]?.sets[j],av=a?.ok;valide(i,j);if(av||!a?.ok)return
