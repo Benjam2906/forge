@@ -412,7 +412,7 @@ function guide(p,e,part){
 
 
 const rirDe=(e,i)=>e.libre?null:e.rir??effort[i]
-const reps=e=>esc(e.range||e.target),pause=e=>e.restLabel?esc(e.restLabel):clock(e.rest??db.rest)
+const reps=e=>esc(e.range||e.target),pause=e=>!e.restLabel?clock(e.rest??db.rest):/^[\d,]+(-[\d,]+)? min$/.test(e.restLabel)?e.restLabel.slice(0,-4).split('-').map(v=>clock(Math.round(parseFloat(v.replace(',','.'))*60))).join('\u00a0–\u00a0'):esc(e.restLabel)
 let inspectWeek=null
 const inCycle=()=>db.routine==='cycle'
 function currentBlock(){return db.anchor+5*Math.floor((weekNumber()-db.anchor)/5)}
