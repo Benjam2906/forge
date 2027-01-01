@@ -34,7 +34,6 @@ const but=()=>db.prot.o||0
 let jp=null // jour affiché dans les protéines
 const jourP=()=>jp||jIso()
 
-function motProt(){const n=joursProt(db,cleS()).length;return protOK(db,jIso())?'Objectif atteint : +'+BAR.prot+' XP':'+'+BAR.prot+' XP si tu l’atteins'+(n?', '+n+(n>1?' jours réussis':' jour réussi')+' cette semaine':'')}
 // rappel du soir, tant que l'objectif du jour n'est pas atteint
 function rappelProt(){
  const o=but(),g=somme(db,jIso());if(!o||g>=o||new Date().getHours()<19||pauseEnCours())return''
@@ -47,9 +46,9 @@ function finPause(){const p=pauseEnCours();if(p)p.b=jIso();save();draw();avis('P
 function piliers(){
  const cy=inCycle(),w=cy?programInfo().weeks[thisWeek()]:null,n=cy?w.length:db.plans.length,m=Math.min(n,cy?w.filter(x=>x.done).length:weekly().count),c=minSem(),g=somme(db,jIso()),o=but()
  const carte=(k,page,s,l,v,jauge,bas,plus)=>{const q=PIL[k];return '<section class="pil '+k+'" style="--c:'+q.c+(k==='muscu'?';--img:url('+PG().img+')':'')+'"><button class="voir" onclick="'+page+'">'+anneau(jauge,q.c,picto(q))+'<span><b>'+q.n+'</b><small>'+s+'</small></span></button><div class="fen"><div><span>'+l+'</span><b>'+v+'</b></div>'+bas+'</div>'+plus+'</section>'}
- return carte('muscu',"go('overview')",m>=n&&n?'Semaine complète':'+'+BAR.seance+' XP par séance','Séances de la semaine',m+' sur '+n,n?m/n:0,'','')+
- carte('cardio',"go('cardio')",'Cette semaine','Minutes de la semaine',c+' sur '+db.butCardio,c/db.butCardio,'',btn(icon('plus')+'Ajouter un cardio',"feuilleCardio(jIso())",'plusb'))+
- carte('prot',"voirProt()",'Aujourd’hui',o?'Protéines du jour':'Objectif à choisir',o?nf(g)+' g sur '+o:'',o?g/o:0,(o?'<small class="bonus">'+motProt()+'</small>':''),btn(icon('plus')+(o?'Ajouter des protéines':'Choisir mon objectif'),o?"feuilleProt()":"feuilleBut()",'plusb'))
+ return carte('muscu',"go('overview')",m>=n&&n?'C’est fait':'Cette semaine','Séances de la semaine',m+' sur '+n,n?m/n:0,'','')+
+ carte('cardio',"go('cardio')",db.butCardio&&c>=db.butCardio?'C’est fait':'Cette semaine','Minutes de la semaine',c+' sur '+db.butCardio,c/db.butCardio,'',btn(icon('plus')+'Ajouter un cardio',"feuilleCardio(jIso())",'plusb'))+
+ carte('prot',"voirProt()",o&&protOK(db,jIso())?'C’est fait':'Aujourd’hui',o?'Protéines du jour':'Objectif à choisir',o?nf(g)+' g sur '+o:'',o?g/o:0,'',btn(icon('plus')+(o?'Ajouter des protéines':'Choisir mon objectif'),o?"feuilleProt()":"feuilleBut()",'plusb'))
 }
 function cardioJour(){return cardioDu(jIso()).filter(c=>!c.fait).map(c=>'<div class="prevu"><span class="ico">'+picto(PIL.cardio)+'</span><span><b>'+esc(c.type)+'</b><small>Prévu aujourd’hui, '+c.min+' min</small></span>'+btn('C’est fait',"feuilleCardio('"+c.j+"','"+c.id+"',1)",'faire')+'</div>').join('')}
 
