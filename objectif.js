@@ -17,7 +17,7 @@ let son=0;const joue=window.jouer;window.jouer=function(n){if(n!=='tic'&&n!=='se
 const TOUR=2*Math.PI*25
 window.feteObjectif=function(e){
  if(Date.now()-son>1500)jouer('xp');const v=e.querySelector('.v'),d=parseFloat(v.style.strokeDashoffset)||TOUR;plein(v);if(calme)return
- v.getAnimations().forEach(a=>a.cancel())
+ for(const x of[v,e])x.getAnimations().forEach(a=>a.cancel()) // le rebond d'ajout laisse la place à celui de l'objectif
  const t=e.closest('.pil')?.querySelector('.voir small'),o=document.createElement('i');o.className='ondeO';e.append(o)
  v.animate([{strokeDashoffset:d},{strokeDashoffset:0}],{duration:650,easing:'cubic-bezier(.4,0,.5,1)'})
  e.animate([{transform:'none'},{transform:'scale(1.16)'},{transform:'none'}],{duration:420,delay:620,easing:'cubic-bezier(.3,0,.2,1)'})

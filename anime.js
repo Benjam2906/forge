@@ -54,7 +54,7 @@ function entrer(D=0){
 const mesures=()=>[...document.querySelectorAll('body>main .ano .v,body>main .bar>*,body>main .sem7 i')].map(e=>e.matches('.v')?['strokeDashoffset',getComputedStyle(e).strokeDashoffset]:e.matches('i')?['height',e.style.height]:['width',e.style.width])
 function suit(av){const l=[...document.querySelectorAll('body>main .ano .v,body>main .bar>*,body>main .sem7 i')];if(l.length!==av.length)return
  l.forEach((e,i)=>{const[k,v]=av[i],n=k==='strokeDashoffset'?getComputedStyle(e)[k]:e.style[k];if(!v||!n||v===n)return
-  bouge(e,[{[k]:v},{[k]:n}],{duration:900})})}
+  bouge(e,[{[k]:v},{[k]:n}],{duration:900});const a=e.closest('.ano');if(a)bouge(a,[{transform:'none'},{transform:'scale(1.16)'},{transform:'none'}],{duration:520})})}
 const dessine=draw
 draw=function(){const av=avant,glisse=window.forgeGlisse,m=pret&&!glisse?mesures():[];dessine();if(!pret)return;if(glisse){avant=cle();return}if(cle()===av)suit(m);else{entrer();const n=document.querySelector('body>nav .on svg,body>nav [aria-current] svg');if(n)bouge(n,[{transform:'scale(.5)'},{transform:'scale(1.35)'},{transform:'none'}],{duration:480})}}
 /* changer de mesure, de période ou de courbe : seul le contenu concerné bouge */
