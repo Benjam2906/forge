@@ -45,9 +45,12 @@ function objectif(ex,H,P){
 /* lien avec l'app */
 function conseil(p,e){
  const f=fourchette(e);if(!f)return null
- const c=cleObj(e),H=[];let der=null
+ const c=cleObj(e),H=[],X=[];let der=null
  for(let i=db.log.length-1;i>=0;i--){const x=db.log[i],y=x.ex.find(y=>cleObj(y)===c&&y.sets.some(s=>s.ok));if(!y)continue
-  const rir=demande(x,y),s=y.sets.filter(s=>s.ok).map(s=>({k:+s.k||0,r:+s.r,i:sansRir(y)?rir:rirOK(s.i)?s.i:rir}));H.push({leger:x.phase===4,rir,t:x.end,s});der=s}
+  const rir=demande(x,y),s=y.sets.filter(s=>s.ok).map(s=>({k:+s.k||0,r:+s.r,i:sansRir(y)?rir:rirOK(s.i)?s.i:rir}));H.push({leger:x.phase===4,rir,t:x.end,s});X.push({x,y});der=s}
+ // dernière fois dans un ordre inhabituel : l'objectif repart de la fois d'avant, faite dans l'ordre du programme
+ if(H.length>1&&!H.at(-1).leger){const O=X.map(z=>ordreX(z.x)),k=cleO(X.at(-1).y),plan=p.ex.map(z=>({c:cleO(z),f:FAM[z.muscle]||'ptja'})),i=H.length-1,j=H.findLastIndex((h,n)=>n<i&&!h.leger)
+  if(j>=0&&deplace(O[i],plan,k)&&!deplace(O[j],plan,k)&&cleO(X[j].y)===k){const t=H[i].t;H.splice(i,1);H.push({...H.splice(j,1)[0],t})}}
  const sc=sansCharge(e),max=der?Math.max(...der.map(s=>s.k)):0,pc=sc||lestable(e,max);if(der&&!pc&&max<=0)return null
  return{...objectif({min:f[0],max:f[1],pas:sc?null:cranDe(e),corps:pc?db.prot?.poids||70:0},H,{leger:p.phase===4,rir:demande(p,e),t:p.start||Date.now(),n:e.count}),f,H}}
 const kgT=l=>l.every(k=>k===l[0])?nf(l[0],2)+' kg':l.map(k=>nf(k,2)).join(' / ')+' kg'

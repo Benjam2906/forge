@@ -66,17 +66,25 @@ const TOL=.035 // environ une rep : une baisse aussi petite peut venir d'un jour
 // toutes les séries comptent, de la meilleure à la moins bonne : garder ses reps sur les dernières séries est aussi un progrès, surtout avec des repos courts
 const niveauxS=(x,e,s)=>{const h=e.sets.filter(q=>q.ok&&!!poidsE(e,q)===!!poidsE(e,s)&&lestable(e,q.k)===lestable(e,s.k)).map(q=>({q,z:reserve(x,e,q)})).reduce((h,{q,z},_,l)=>{const f=z=>force({k:poidsE(e,q),r:q.r+z});h.push(f(z??0));h.brut.push(f(0));h.su=h.su&&z!=null;return h},Object.assign([],{brut:[],su:true}));h.sort((a,b)=>b-a);h.brut.sort((a,b)=>b-a);return h}
 const ecartS=(A,B)=>{const su=A.su&&B.su,a=su?A:A.brut,b=su?B:B.brut;return moy(a.slice(0,b.length).map((h,i)=>Math.log(h/b[i])))} // sans RIR connu des deux côtés, on compare seulement charges et reps ; même nombre de séries des deux côtés
+// ordre des exercices : un exercice n'est comparé qu'à une fois où il était au même rang face aux exercices qui fatiguent les mêmes muscles
+const FAM={Pecs:'p',Triceps:'p','Épaules':'pt',Dos:'t',Biceps:'t',Quadriceps:'j',Ischios:'j',Fessiers:'j',Adducteurs:'j',Mollets:'j',Abdos:'a',Gainage:'a'}
+const cleO=e=>e.n.trim().toLowerCase()+'|'+(e.range||e.target),ordreX=x=>ordreFait(x).filter(e=>e.sets.some(s=>s.ok)).map(e=>({c:cleO(e),f:FAM[e.muscle]||'ptja'}))
+function deplace(A,B,c){const a=A.findIndex(z=>z.c===c),b=B.findIndex(z=>z.c===c);if(a<0||b<0)return false
+ return A.some((z,i)=>{if(i===a||![...z.f].some(l=>A[a].f.includes(l)))return false;const j=B.findIndex(y=>y.c===z.c);return j>=0&&i<a!==j<b})}
 function serieP(liste){
  const av={},out=[],nb={},fin={};let v=0,total=0,avant=null,deb=0 // deb : niveau atteint au début du cycle en cours
- const L=liste||tous();for(let i=L.length-1;i>=0;i--){const x=L[i],r={x,t:x.end,v,d:null,f:formeP(x),ex:[]};out.push(r)
+ const L=liste||tous();for(let i=L.length-1;i>=0;i--){const x=L[i],r={x,t:x.end,v,d:null,f:formeP(x),ex:[],dep:[]};out.push(r)
   if(x.phase===4)continue // le déload est léger exprès, il ne compte pas comme une baisse
   const pr=x.planId?x.planId.replace(/\d+$/,''):'perso';if(pr!==avant){if(avant)fin[avant]=v;deb=v;avant=pr}
   total++;nb[pr]=(nb[pr]||0)+1;const autres=total-nb[pr]
-  const l=[],vus=new Set();for(const e of x.ex){const s=meilleure(e);if(!s)continue;const k=cleX(x,e,s);if(vus.has(k))continue;vus.add(k);const h=niveauxS(x,e,s),a=av[k];if(!a){av[k]={f:h,s,ts:x.end,t:x.end,p:pr,o:autres,m:GROUPE[e.muscle]||'Autres'};continue}
-   let g=ecartS(h,a.f);const n=a.f.length,ref=a.s,tr=a.ts
-   if(autres-a.o>=5){g=g>0?Math.max(0,g-Math.max(0,deb-(fin[pr]??deb))):0;a.f=h;a.s=s;a.ts=x.end} // retour sur un ancien cycle : seul le gain pas encore compté s'ajoute, et se réhabituer n'est pas régresser
-   else if(g<0&&g>-TOL)g=0;else{a.f=h;a.s=s;a.ts=x.end}
-   a.t=x.end;a.o=autres;l.push(g);r.ex.push({n:e.n,k,s,g,ref,tr,q:Math.min(h.length,n),m:a.m})}
+  const l=[],vus=new Set(),O=ordreX(x);for(const e of x.ex){const s=meilleure(e);if(!s)continue;const k=cleX(x,e,s);if(vus.has(k))continue;vus.add(k);const h=niveauxS(x,e,s),w=av[k];if(!w){av[k]={q:[{f:h,s,ts:x.end,O,n:0}],n:0,t:x.end,p:pr,o:autres,m:GROUPE[e.muscle]||'Autres'};continue}
+   // un repère par ordre ; n : progrès déjà compté quand ce repère a été pris, pour ne jamais compter deux fois le même
+   const c=cleO(e),a=w.q.filter(q=>!deplace(O,q.O,c)).sort((a,b)=>b.ts-a.ts)[0]
+   if(!a){w.q.push({f:h,s,ts:x.end,O,n:w.n});w.t=x.end;w.o=autres;r.dep.push({n:e.n,s});continue}
+   let g=ecartS(h,a.f)+a.n-w.n;const n=a.f.length,ref=a.s,tr=a.ts,garde=()=>{a.f=h;a.s=s;a.ts=x.end;a.O=O}
+   if(autres-w.o>=5){g=g>0?Math.max(0,g-Math.max(0,deb-(fin[pr]??deb))):0;garde();w.n+=g;a.n=w.n} // retour sur un ancien cycle : seul le gain pas encore compté s'ajoute, et se réhabituer n'est pas régresser
+   else if(g<0&&g>-TOL)g=0;else{garde();w.n+=g;a.n=w.n}
+   w.t=x.end;w.o=autres;l.push(g);r.ex.push({n:e.n,k,s,g,ref,tr,q:Math.min(h.length,n),m:w.m})}
   if(l.length){const vus6=Object.values(av).filter(a=>a.p===pr&&x.end-a.t<42*JOUR),n=vus6.length;r.mg={};for(const z of r.ex)r.mg[z.m]=(r.mg[z.m]||0)+z.g/vus6.filter(a=>a.m===z.m).length;r.d=(Math.exp(moy(l))-1)*100;v+=l.reduce((a,b)=>a+b,0)/n;r.v=v}}
  return out}
 let vueP='courbes',duree=30
@@ -157,7 +165,7 @@ function vueCourbes(){
  sems=semaines(l);const F={perf:fichePerf,forme:ficheForme,prot:ficheProt,ressenti:ficheRess},X=Object.fromEntries(Object.keys(F).map(k=>[k,F[k](l)])),x=X[met];courts=X
  return per+'<div class="vigs" role="group" aria-label="Mesure">'+Object.entries(MES).map(([k,[t,c]])=>'<button aria-pressed="'+(k===met)+'" style="--c:'+c+'" onclick="choisirMes(\''+k+'\')"><i></i><span>'+t+'<b>'+X[k].court+'</b></span></button>').join('')+'</div>'+
  '<section class="ana" style="--c:'+MES[met][1]+'">'+x.visu+'<h2>'+x.T+'</h2>'+(x.s?'<p class="muted">'+x.s+'</p>':'')+(x.courbe?'<div class="gra"><div class="teteg"><p id="sel" class="sel"></p>'+choixPas()+'</div><svg id="fg" role="img" aria-label="'+MES[met][0]+', semaine par semaine"></svg>'+'</div>':'')+(x.cles||'')+(x.bas||'')+'</section>'+bandeau()}
-const guidePerf=()=>'<details class="guide"><summary>Comment c’est calculé</summary><p><b>+6 %</b> : comme si tu soulevais 6 % plus lourd, à reps et effort égaux.</p><p>Chaque exercice est comparé à lui-même : charge, reps et RIR. Puis l’app fait la moyenne.</p><p>De −1 à +1 %, c’est stable. Le déload ne compte pas.</p><p>Dips et tractions : ton poids est ajouté au lest'+(db.prot?.poids?' ('+nf(db.prot.poids)+' kg)':', si tu l’as indiqué dans ton profil')+'.</p></details>'
+const guidePerf=()=>'<details class="guide"><summary>Comment c’est calculé</summary><p><b>+6 %</b> : comme si tu soulevais 6 % plus lourd, à reps et effort égaux.</p><p>Chaque exercice est comparé à lui-même : charge, reps et RIR. Puis l’app fait la moyenne.</p><p>Exercices inversés dans ta séance : ils ne sont pas comparés ce jour-là, seulement la prochaine fois où tu les refais dans le même ordre.</p><p>De −1 à +1 %, c’est stable. Le déload ne compte pas.</p><p>Dips et tractions : ton poids est ajouté au lest'+(db.prot?.poids?' ('+nf(db.prot.poids)+' kg)':', si tu l’as indiqué dans ton profil')+'.</p></details>'
 function fichePerf(l){
  const B=bilan(l),ok=B.e!=='attente',v=ok?pctR(B.d):'–'
  return{court:v,T:B.T,s:B.s,courbe:ok,visu:visuel(jaugeP(ok?B.d:null),v,nomPer(),CLR[B.e],'Performance '+nomPer()+' : '+v),cles:parMuscle(),bas:guidePerf()}}
