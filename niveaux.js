@@ -1,12 +1,14 @@
 // L'XP suit la progression réelle : ±200 XP par 1 % de performance (charges et reps), ±20 pour le ressenti physique de la semaine.
 // S'y ajoutent de petits bonus et pénalités sur les séances et les protéines, jugés à la semaine. Tout est recalculé à partir de ce qui est enregistré.
-const parForce=200,parRessenti=20,BAR={seance:5,semaine:15,retard:-5,sautee:-10,prot:3,protRate:-20,protBas:2,perteMax:200}
+const parForce=200,parRessenti=20,BAR={seance:5,semaine:15,retard:-5,sautee:-10,prot:3,protSem:10,protJours:5,protRate:-20,protBas:2,perteMax:200}
 const debutS=k=>{const[a,b,c]=k.split('-').map(Number);return+new Date(a,b-1,c)}
 const enPause=(d,k,n=7)=>(d.pauses||[]).some(p=>p.a<=plusJ(k,n-1)&&(!p.b||p.b>=k)) // une journée de pause protège toute la semaine
 const pauseEnCours=(d=db)=>(d.pauses||[]).find(p=>!p.b)
 const objJour=(d,j)=>d.prot?.j?.[j]?.o>0
 // jours où l'objectif de protéines est atteint, du lundi au dimanche
 const joursProt=(d,k,now=Date.now())=>Array.from({length:7},(_,i)=>plusJ(k,i)).filter(j=>j<=jIso(now)&&protOK(d,j))
+// le 5e jour réussi de la semaine rapporte en plus un petit bonus, une seule fois
+const xpProtJour=(d,j,now=Date.now())=>BAR.prot+(joursProt(d,cleS(+jDate(j)),now)[BAR.protJours-1]===j?BAR.protSem:0)
 // chaque journée réussie rapporte ; la pénalité des semaines ratées ne commence que le lundi qui suit le premier jour noté avec un objectif
 const debutProt=d=>{const j=Object.keys(d.prot?.j||{}).filter(j=>jOK(j)&&objJour(d,j)).sort()[0];return j?plusJ(cleS(+jDate(j)),7):null}
 // XP de performance : un bilan par semaine, toutes séances confondues. Il tombe à la dernière séance si la semaine est complète, sinon le lundi.
@@ -35,7 +37,7 @@ function progression(d,now=Date.now()){
   if(n>3||enPause(d,k))continue // après 3 semaines vides, c'est la force qui dira ce qui a été perdu
   const m=Math.max(0,w.n-w.s.size-w.r.size),t=Math.min(W[plusJ(k,7)]?.t??Infinity,debutS(plusJ(k,14)))
   if(m&&t<=now)add(t,'manques',m*BAR.sautee)}
- for(const j of Object.keys(d.prot?.j||{}))if(jOK(j)&&j<=jIso(now)&&protOK(d,j))add(Math.min(now,debutS(plusJ(j,1))-1),'prot',BAR.prot)
+ for(const j of Object.keys(d.prot?.j||{}))if(jOK(j)&&j<=jIso(now)&&protOK(d,j))add(Math.min(now,debutS(plusJ(j,1))-1),'prot',xpProtJour(d,j,now))
  const p0=debutProt(d)
  if(p0)for(let k=p0,n=0;k<=ici;k=plusJ(k,7)){
   const h=joursProt(d,k,now),fin=debutS(plusJ(k,7)),note=Array.from({length:7},(_,i)=>plusJ(k,i)).some(j=>somme(d,j)>0);n=note?0:n+1
