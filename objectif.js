@@ -35,8 +35,13 @@ function preparer(av={}){
  for(const k of afeter()[0]){const v=cible(k)?.querySelector('.v');if(!v||v.dataset.fin!=null)continue
   v.dataset.fin=v.style.strokeDashoffset;v.style.transition='none';v.style.strokeDashoffset=av[k]??TOUR}}
 let att=0,y0=0,t0=0
+// sécurité : un cercle validé, bien visible, ne reste jamais vide plus de 2 secondes, quoi qu'il arrive
+let vide=0;setInterval(()=>{if(page!=='home'||document.hidden||document.querySelector('dialog,#intro'))return vide=0
+ const l=[...document.querySelectorAll('.pil .ano .v')].filter(v=>{const r=v.getBoundingClientRect();return v.dataset.fin!=null&&r.bottom>0&&r.top<innerHeight})
+ if(!l.length)vide=0;else if(++vide>3){l.forEach(plein);vide=0}},500)
 function voir(){
- clearTimeout(att);if(window.forgeGlisse||db.a||page!=='home')return
+ clearTimeout(att);if(page!=='home')return
+ if(window.forgeGlisse){att=setTimeout(voir,300);return}
  const[N,f]=afeter();if(!N.length)return
  if(document.querySelector('dialog,#intro')){att=setTimeout(voir,400);return} // on attend la fin d'une fenêtre ou d'une autre animation
  const V=N.filter(cercle);if(!V.length)return
