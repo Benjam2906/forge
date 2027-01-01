@@ -370,12 +370,16 @@ function journal(){
  }).join('')||'<p class="muted">Aucune séance trouvée.</p>'
 }
 const tps=x=>typeof x==='number'?db.log[x].end:+jDate(x.j)
+// l'ordre réel : l'heure de la première série validée de chaque exercice ; ceux pas faits restent à la fin
+const debutE=e=>Math.min(...e.sets.filter(s=>s.ok).map(s=>s.t||0),Infinity)
+const ordreFait=x=>x.ex.some(e=>debutE(e)===0)?x.ex:x.ex.map((e,i)=>[e,debutE(e),i]).sort((a,b)=>a[1]===b[1]?a[2]-b[2]:a[1]-b[1]).map(z=>z[0])
 function logCard(i){
  let x=db.log[i],t=new Date(x.end),n=x.ex.filter(e=>plain(e.memo)).length+(plain(x.notes)?1:0)
  let head='<summary><b>'+esc(x.name)+'</b> '+(Number.isInteger(x.phase)?'<span class="ph">'+phaseText(x)+'</span>':'')+'<small>'+date(x.end)+', '+t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+(n?', '+n+' note'+(n>1?'s':''):'')+'</small></summary>'
  let stats='<small>'+flat(x).length+' séries, '+vol(x)+' kg, '+Math.round((x.dur??x.end-x.start)/60000)+' min</small>'
  let general=plain(x.notes)?'<section class="general"><b>Note de séance</b><div class="written">'+esc(x.notes)+'</div></section>':''
- let rows=x.ex.map(e=>{
+ const L=ordreFait(x),change=L.some((e,k)=>e!==x.ex.filter(z=>z.sets.some(s=>s.ok))[k]&&e.sets.some(s=>s.ok))
+ let rows=(change?'<small class="ordre">Dans l’ordre où tu les as faits</small>':'')+L.map(e=>{
  let sets=e.sets.filter(s=>s.ok)
  if(!sets.length&&!plain(e.memo))return ''
  return '<section class="exerciseLog"><b>'+esc(e.n)+'</b><small>'+sets.map(s=>nf(s.k,2)+' kg × '+esc(s.r)+(rirOK(s.i)?' (RIR '+(s.i===4?'4+':s.i)+')':'')).join(', ')+'</small>'+(plain(e.memo)?'<div class="written comment">'+esc(e.memo)+'</div>':'')+'</section>'
@@ -431,29 +435,29 @@ function dayAt(i,j){
 }
 function shortDay(d){return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}
 const midi=t=>{const d=new Date(t);d.setHours(12,0,0,0);return d}
-// une séance faite reste au jour où elle a été faite ; celles qui restent se décalent sur les jours libres jusqu'à vendredi, dans l'ordre
+// une séance faite reste au jour où elle a été faite ; celles qui restent se décalent sur les jours libres, dans l'ordre : jusqu'à vendredi, puis le week-end s'il en manque
 function placer(weeks){
  const w=thisWeek(),pris=new Set(weeks.flat().filter(x=>x.day).map(x=>jIso(x.day)))
  weeks.forEach((l,i)=>{
  if(i<w)return
  const libres=[0,1,2,3,4].map(j=>dayAt(i,j)).filter(d=>i>w||jIso(d)>=jIso()&&!pris.has(jIso(d)))
+ if(i===w)libres.push(...[5,6].map(j=>dayAt(i,j)).filter(d=>jIso(d)>=jIso()&&!pris.has(jIso(d))))
  for(const x of l)if(!x.day)x.day=libres.shift()||null
  })
 }
-// séances sautées qu'on peut encore choisir de faire : fin de semaine, ou tant que la semaine suivante n'est pas commencée
+// séances de la semaine passée qu'on peut encore rattraper, tant que la nouvelle semaine n'est pas commencée
 function restes(u){
  const w=thisWeek(),l=u.weeks[w]
  if(db.a)return[]
- const reste=l.some(x=>!x.done&&x.day),debut=reste&&w>0&&!l.some(x=>x.done)
- if(reste&&!debut)return[]
- const s=debut?u.weeks[w-1]:l
- return db.laisse===currentBlock()+'-'+s[0].i+debut||!s.some(x=>x.done)?[]:s.filter(x=>!x.done).slice(0,2)
+ if(!w||l.some(x=>x.done)||!l.some(x=>!x.done&&x.day))return[]
+ const s=u.weeks[w-1]
+ return db.laisse===currentBlock()+'-'+(w-1)+'true'||!s.some(x=>x.done)?[]:s.filter(x=>!x.done).slice(0,2)
 }
 function carteReste(){
  if(!inCycle())return''
  const l=restes(programInfo());if(!l.length)return''
- const i=l[0].i,avant=i<thisWeek()
- return '<section class="card reste"><h2>'+(avant?'Il te reste '+(l.length>1?l.length+' séances':'une séance')+' de la S'+(i+1):(l.length>1?'Séances pas faites':'Séance pas faite')+' cette semaine')+'</h2><p class="muted">'+(avant?(l.length>1?'Fais-les':'Fais-la')+' d’abord, ou commence directement la S'+(i+2)+'.':'Tu peux encore t’en occuper, ou laisser tomber.')+'</p>'+l.map(x=>btn('Faire '+esc(x.p.name)+', S'+(i+1),'dateOpen('+i+','+x.j+')','cta')).join('')+btn(avant?'Passer à la S'+(i+2):'Laisser tomber',"db.laisse='"+currentBlock()+'-'+i+avant+"';save();draw()",'full')+'</section>'
+ const i=l[0].i
+ return '<section class="card reste"><h2>À rattraper de la semaine dernière</h2>'+l.map(x=>btn('<span class="body"><b>'+esc(x.p.name)+'</b><small>'+x.p.ex.length+' exercices</small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>','dateOpen('+i+','+x.j+')','lix')).join('')+btn('Ne pas les rattraper'.replace('les',l.length>1?'les':'la'),"db.laisse='"+currentBlock()+'-'+i+"true';save();draw()",'ghost')+'</section>'
 }
 function programInfo(){
  let log=db.log.filter(x=>x.block!=null?x.block===currentBlock():x.end>=dayAt(0,0).setHours(0,0,0,0)&&x.end<dayAt(5,0).setHours(0,0,0,0))
@@ -525,7 +529,7 @@ function dashboard(){
  let top='<div class="row crumb">'+btn(icon('ret')+'Mes programmes',"go(\'home\')",'ghost')+'<small>Hypertrophie</small></div><div class="summary '+(db.prog==='apollon'?'apollo':'')+'" style="--img:url('+PG().img+')"><h1>'+PG().nom+'</h1><div class="row total"><div class=ring style="--pct:'+u.pct+'%"><b>'+u.pct+'%</b></div><div><h2>'+u.left+' séance'+(u.left===1?'':'s')+' restante'+(u.left===1?'':'s')+'</h2><small>'+u.count+' / '+u.total+' validées</small></div></div></div>'
  let next=week.find(x=>!x.done),ongoing=u.active,W=thisWeek(),suiv=v===W?week.find(x=>!x.done&&x.day):null
  let resume=ongoing?btn(icon('play')+'Reprendre '+esc(ongoing.name)+', S'+(ongoing.phase+1),"go('lift')",'cta quick'):next?btn(icon('play')+'Voir '+esc(next.p.court||next.p.name)+', S'+(v+1),'dateOpen('+v+','+next.j+')','cta quick'):''
- let tabs='<div id="sessions"><div class="row heading"><h2>Mes séances</h2>'+btn('Semaine actuelle','pickWeek('+thisWeek()+')','ghost')+'</div><div class=phases>'+effort.map((r,i)=>btn('S'+(i+1)+'<small>'+(i===4?'Déload':'RIR '+r)+'</small>','pickWeek('+i+')',(i===v?'on ':'')+(i===W?'cette':i<W?'passee':''))).join('')+'</div><div class="row range"><small class="sem">'+shortDay(dayAt(v,0))+' – '+shortDay(dayAt(v,4))+'<b class="quand'+(v===W?' cette':'')+'">'+(v===W?'Semaine en cours':v<W?'Semaine passée':v===W+1?'Semaine prochaine':'À venir')+'</b></small><small>'+week.filter(x=>x.done).length+' / '+week.length+' validées</small></div>'+(PG().notes?'<p style="margin:0 0 12px">'+esc(PG().notes[v])+'</p>':'')+'</div>'
+ let tabs='<div id="sessions"><div class="row heading"><h2>Mes séances</h2>'+btn('Semaine actuelle','pickWeek('+thisWeek()+')','ghost')+'</div><div class=phases>'+effort.map((r,i)=>btn('S'+(i+1)+'<small>'+(i===4?'Déload':'RIR '+r)+'</small>','pickWeek('+i+')',(i===v?'on ':'')+(i===W?'cette':i<W?'passee':''))).join('')+'</div><div class="row range"><small class="sem">'+shortDay(dayAt(v,0))+' – '+shortDay(dayAt(v,6))+'<b class="quand'+(v===W?' cette':'')+'">'+(v===W?'Semaine en cours':v<W?'Semaine passée':v===W+1?'Semaine prochaine':'À venir')+'</b></small><small>'+week.filter(x=>x.done).length+' / '+week.length+' validées</small></div>'+(PG().notes?'<p style="margin:0 0 12px">'+esc(PG().notes[v])+'</p>':'')+'</div>'
  return top+(db.encours!==db.prog?btn('Mettre '+PG().nom+' en cours',"enCours('"+db.prog+"')",'cta quick os'):'')+resume+calendar(u)+tabs+week.map(x=>{
  let p=x.busy?ongoing:x.p
  return btn((x.day?'<div class="datestamp"><small>'+x.day.toLocaleDateString('fr-FR',{weekday:'short'})+'</small><b>'+x.day.getDate()+'</b></div>':'<div class="datestamp"><small>S'+(v+1)+'</small><b>–</b></div>')+'<span class=body><b>'+esc(p.name)+'</b><small>'+esc(p.desc)+'</small><small>'+planInfo(p)+'</small></span><span class="state">'+(x.busy?'En cours':x.done?icon('check')+'Terminée':!x.day?(v<W?'Pas faite':'Si possible'):suiv===x?'À suivre':'À venir')+'</span>','dateOpen('+v+','+x.j+')','tile plan '+(x.busy?'suiv':x.done?'finie':!x.day&&v<W?'ratee':suiv===x&&!ongoing?'suiv':'avenir'))

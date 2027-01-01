@@ -25,8 +25,8 @@ const questionP=(k,f,q)=>'<section class="qf"><h2 id="qp">'+q+'</h2><div class="
 function notePhys(k,v){db.phys[k]=v;save();draw()}
 function physF(k,v){notePhys(k,v);fermer();avis('Ressenti noté')}
 function feuillePhys(k){feuille('<h2>Ton ressenti physique</h2><p class="muted">Semaine du '+shortDay(jDate(k)).replace(/\.$/,'')+'. Fie-toi au miroir et à tes vêtements, sans te peser.</p>'+questionP(k,"physF('"+k+"',",'Par rapport à la semaine d’avant, tu te sens :')+btn('Fermer','fermer()','full'))}
-function carteSemaine(){ // du samedi au mercredi, si la semaine a eu au moins une séance
- const d=(new Date().getDay()+6)%7,k=d>4?cleS():d<3?plusJ(cleS(),-7):null
+function carteSemaine(){ // dès le samedi si la semaine est terminée, sinon du lundi au mercredi suivant
+ const d=(new Date().getDay()+6)%7,k=d>4&&semFinie()?cleS():d<3?plusJ(cleS(),-7):null
  return !k||db.phys[k]||!db.log.some(x=>cleS(x.end)===k)?'':'<div class="prevu"><span class="ico" style="--c:'+OR+'">'+icon('stats')+'</span><span><b>Ton ressenti physique</b><small>Une question sur '+(d>4?'ta semaine':'la semaine dernière')+'</small></span><button class="faire" style="background:'+OR+'" onclick="feuillePhys(\''+k+'\')">Noter</button></div>'}
 
 /* l'exemple fictif s'ajoute à l'affichage seulement */
