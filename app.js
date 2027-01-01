@@ -540,7 +540,13 @@ const boite=(t,b)=>new Promise(ok=>{const d=document.createElement('dialog');d.c
 function avertir(t){boite(t,'<button value="non" class="cta">Compris</button>')}
 function demander(t,champ){return boite(t,(champ?'<input aria-label="'+esc(t)+'">':'')+'<button value="oui" class="cta">'+(champ?'Ajouter':'Confirmer')+'</button><button value="non" class="full">Annuler</button>')}
 async function retirerClip(){if(await demander('Retirer cette vidéo locale ?'))putClip(null)}
-complete();charger();initCycle();suivre()
+// exercice ajouté au programme après coup : on le glisse aussi dans les semaines déjà enregistrées, une seule fois (s'il est retiré ensuite, il ne revient pas)
+function ajoutAdducteurs(){
+ if(db.adducteurs)return;db.adducteurs=true
+ const m=PROGRAMMES.hercule.seances[2].ex.find(e=>e.n==='Machine adducteurs'),met=(l,i)=>{for(const p of l||[])if(p?.planId==='hercule-2'&&!p.ex.some(e=>/adducteur/i.test(e.n))){const{counts,rirs,...e}=copy(m);p.ex.push({...e,count:counts[i]??counts[0],rir:String(rirs[i]??rirs[0])})}}
+ for(const d of [db,db.progs?.hercule])if(d){met(d.plans,d.phase);for(const i in d.editions||{})met(d.editions[i],+i)}
+ save()}
+complete();charger();initCycle();ajoutAdducteurs();suivre()
 chargerPhotos();navigator.storage?.persist?.().catch(()=>{})
 
 document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)tick()});draw();setInterval(tick,500)
