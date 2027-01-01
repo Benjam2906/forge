@@ -46,9 +46,9 @@ function finPause(){const p=pauseEnCours();if(p)p.b=jIso();save();draw();avis('P
 function piliers(){
  const cy=inCycle(),w=cy?programInfo().weeks[thisWeek()]:null,n=cy?w.length:db.plans.length,m=Math.min(n,cy?w.filter(x=>x.done).length:weekly().count),c=minSem(),g=somme(db,jIso()),o=but()
  const carte=(k,page,s,l,v,jauge,bas,plus)=>{const q=PIL[k];return '<section class="pil '+k+'" style="--c:'+q.c+(k==='muscu'?';--img:url('+PG().img+')':'')+'"><button class="voir" onclick="'+page+'">'+anneau(jauge,q.c,picto(q))+'<span><b>'+q.n+'</b>'+(s?'<small>'+s+'</small>':'')+'</span></button><div class="fen"><div><span>'+l+'</span><b>'+v+'</b></div>'+bas+'</div>'+plus+'</section>'}
- return carte('muscu',"go('overview')",m>=n&&n?'C’est fait':'','Séances',m+' sur '+n,n?m/n:0,'','')+
- carte('cardio',"go('cardio')",db.butCardio&&c>=db.butCardio?'C’est fait':'','Minutes',c+' sur '+db.butCardio,c/db.butCardio,'',btn(icon('plus')+'Ajouter un cardio',"feuilleCardio(jIso())",'plusb'))+
- carte('prot',"voirProt()",o&&protOK(db,jIso())?'C’est fait':'',o?'Aujourd’hui':'Objectif à choisir',o?nf(g)+' g sur '+o:'',o?g/o:0,'',btn(icon('plus')+(o?'Ajouter des protéines':'Choisir mon objectif'),o?"feuilleProt()":"feuilleBut()",'plusb'))
+ return carte('muscu',"go('overview')",m>=n&&n?'Validé':'Encore '+(n-m),'Séances',m+' sur '+n,n?m/n:0,'','')+
+ carte('cardio',"go('cardio')",c>=db.butCardio?'Validé':'Encore '+nf(db.butCardio-c,0),'Minutes',c+' sur '+db.butCardio,c/db.butCardio,'',btn(icon('plus')+'Ajouter un cardio',"feuilleCardio(jIso())",'plusb'))+
+ carte('prot',"voirProt()",!o?'':protOK(db,jIso())?'Validé':'Encore '+nf(Math.ceil(o-g),0),o?'Aujourd’hui':'Objectif à choisir',o?nf(g)+' g sur '+o:'',o?g/o:0,'',btn(icon('plus')+(o?'Ajouter des protéines':'Choisir mon objectif'),o?"feuilleProt()":"feuilleBut()",'plusb'))
 }
 function cardioJour(){return cardioDu(jIso()).filter(c=>!c.fait).map(c=>'<div class="prevu"><span class="ico">'+picto(PIL.cardio)+'</span><span><b>'+esc(c.type)+'</b><small>Prévu aujourd’hui, '+c.min+' min</small></span>'+btn('C’est fait',"feuilleCardio('"+c.j+"','"+c.id+"',1)",'faire')+'</div>').join('')}
 
